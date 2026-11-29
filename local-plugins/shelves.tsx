@@ -318,7 +318,7 @@ article:has(.shelves) + .page-listing {
   margin: -0.35rem 0 0 1.75rem;
   font-family: "Caveat", cursive;
   font-size: 1.6rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   color: var(--darkgray);
 }
@@ -406,7 +406,7 @@ a.internal.shelves-book.is-lying:focus-visible {
   font-weight: 700;
 }
 .shelves-author {
-  font-weight: 500;
+  font-weight: 700;
   text-anchor: end;
 }
 @media (prefers-reduced-motion: reduce) {

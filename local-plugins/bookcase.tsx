@@ -911,7 +911,7 @@ article:has(.bookcase) + .page-listing {
   margin: 1.1rem 0 0.3rem;
   font-family: "Caveat", cursive;
   font-size: 1.3rem;
-  font-weight: 700;
+  font-weight: 700 !important;
   line-height: 1.1;
   color: var(--gray);
 }
@@ -1018,12 +1018,12 @@ article:has(.bookcase) + .page-listing {
   font-weight: 700;
 }
 .bookcase-author {
-  font-weight: 500;
+  font-weight: 700;
   text-anchor: end;
 }
 .bookcase-scene .bookcase-tag {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   fill: var(--darkgray);
 }
 .bookcase-book {
@@ -1085,6 +1085,7 @@ article:has(.bookcase) + .page-listing {
   color: var(--darkgray);
   font-family: "Caveat", cursive;
   font-size: 1.15rem;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
 }

@@ -59,6 +59,7 @@ export const SiteFooter = (() => {
   margin-top: 0;
 }
 .site-footer a {
+  font-weight: 700;
   color: var(--gray);
   background-color: transparent !important;
   padding: 0 !important;

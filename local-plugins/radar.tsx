@@ -651,7 +651,7 @@ article:has(.radar) + .page-listing {
 }
 .radar-rim,
 .radar-scale {
-  font-weight: 600;
+  font-weight: 700;
 }
 .radar-plate {
   font-size: 34px;
