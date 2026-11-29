@@ -1,5 +1,6 @@
 import type { Point } from "./bookcase/geometry"
-import { blob, outline, seeded, wobble } from "./hand"
+import { HANDS, type HandPose } from "./cursor-hands"
+import { blob, f, outline, seeded, wobble } from "./hand"
 
 // The cursor's drawings, baked at build time from a seed like every stroke on the site.
 // Each form puts the point it acts at, its hotspot, at a fixed spot of its own box.
@@ -163,6 +164,66 @@ function underline(rnd: () => number): string {
   return `<svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`
 }
 
+// Where each hand acts, on the icon's 24 grid: the palm for holding, the fingertip for picking.
+export const HAND_HOTSPOT: Record<HandPose, Point> = {
+  open: [13, 14],
+  grab: [13, 15],
+  pick: [9.5, 3],
+}
+
+// An icon's line retraced by hand: its course drifts a little off true, slowly, as a pencil
+// following a line does, and the points are thinned to what the eye needs at cursor size.
+function traced(rnd: () => number, line: Point[], amp: number): string {
+  const [p1, p2] = [rnd() * Math.PI * 2, rnd() * Math.PI * 2]
+  const [f1, f2] = [0.5 + rnd() * 0.3, 1.2 + rnd() * 0.5]
+  let s = 0
+  const moved = line.map((p, i) => {
+    if (i > 0) s += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1])
+    const a = line[Math.max(0, i - 1)]
+    const b = line[Math.min(line.length - 1, i + 1)]
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    const k = amp * (0.65 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2))
+    return [p[0] - ((b[1] - a[1]) / len) * k, p[1] + ((b[0] - a[0]) / len) * k] as Point
+  })
+  const kept = moved.filter(
+    (p, i) =>
+      i === 0 ||
+      i === moved.length - 1 ||
+      Math.hypot(p[0] - moved[i - 1][0], p[1] - moved[i - 1][1]) > 0,
+  )
+  const thin: Point[] = [kept[0]]
+  for (const p of kept.slice(1, -1))
+    if (Math.hypot(p[0] - thin[thin.length - 1][0], p[1] - thin[thin.length - 1][1]) >= 0.9)
+      thin.push(p)
+  thin.push(kept[kept.length - 1])
+  let d = `M${f(thin[0][0])} ${f(thin[0][1])}`
+  for (let i = 1; i < thin.length - 1; i++) {
+    const m = [(thin[i][0] + thin[i + 1][0]) / 2, (thin[i][1] + thin[i + 1][1]) / 2]
+    d += `Q${f(thin[i][0])} ${f(thin[i][1])} ${f(m[0])} ${f(m[1])}`
+  }
+  const last = thin[thin.length - 1]
+  return d + `L${f(last[0])} ${f(last[1])}`
+}
+
+// A hand over the library, traced in pencil from a Tabler icon, haloed like the pencil itself.
+function hand(rnd: () => number, pose: HandPose): Form {
+  const shown = 32
+  const pad = 2
+  const box = 24 + pad * 2
+  const k = shown / box
+  const lines = HANDS[pose].map((line) => traced(rnd, line, 0.22))
+  const width = 1.5 / k
+  // Each line filled with the page's ground closes on itself, so the palm and fingers read as
+  // a hand laid over the drawing rather than a wire outline the case shows through.
+  const ground = lines.map((d) => path(d, HALO, width + 2.4, HALO)).join("")
+  const body = ground + path(lines.join(""), PENCIL, width)
+  const [hx, hy] = HAND_HOTSPOT[pose]
+  return {
+    svg: `<svg viewBox="${-pad} ${-pad} ${box} ${box}" width="${shown}" height="${shown}" aria-hidden="true" focusable="false">${body}</svg>`,
+    hotspot: [(hx + pad) * k, (hy + pad) * k],
+  }
+}
+
 export interface CursorForms {
   pencil: Form
   marker: Form
@@ -184,4 +245,25 @@ export function cursorForms(seed = SEED): CursorForms {
     corners: corners(rnd),
     underline: underline(rnd),
   }
+}
+
+// The hands ship only with the library's views (bookcase.tsx, shelves.tsx), not on every page;
+// their own seed keeps them stable whatever the other forms draw.
+export function handForms(seed = SEED + 1): Record<HandPose, Form> {
+  const rnd = seeded(seed)
+  return { open: hand(rnd, "open"), grab: hand(rnd, "grab"), pick: hand(rnd, "pick") }
+}
+
+// A form pinned so its hotspot sits at the pointer.
+export function placed(name: string, form: Form): string {
+  const [x, y] = form.hotspot
+  return `<span class="dc-form" data-form="${name}" style="transform:translate(${-x}px,${-y}px)">${form.svg}</span>`
+}
+
+// What a library view carries in its data-cursor-hands for the cursor to take up when the pointer
+// first reaches the library. An attribute, not a <template>: the page's HTML pipeline drops
+// template content.
+export function handsMarkup(): string {
+  const hands = handForms()
+  return placed("hand", hands.open) + placed("grab", hands.grab) + placed("pick", hands.pick)
 }

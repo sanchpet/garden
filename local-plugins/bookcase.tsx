@@ -3,6 +3,7 @@ import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/comp
 import { FullSlug, resolveRelative } from "../quartz/util/path"
 import { languageOf } from "./bilingual"
 import { coverCopyPath, coverName } from "./cover"
+import { handsMarkup } from "./cursor-forms"
 import { caveatFace } from "./fonts"
 import { dayOf, formatDay } from "./stream-events"
 import {
@@ -144,6 +145,9 @@ export function statusLabel(lang: Language, status: unknown): string | undefined
 
 export { blob, f, outline, seeded, wobble } from "./hand"
 import { blob, f, outline, seeded, wobble } from "./hand"
+
+// The cursor's hands come with the library's views only (cursor-forms.ts, handsMarkup).
+const CURSOR_HANDS = handsMarkup()
 
 export function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -740,6 +744,7 @@ viewRegistry.register({
     return (
       <div
         class="bookcase"
+        data-cursor-hands={CURSOR_HANDS}
         data-open={ui.open}
         data-turn={ui.turn}
         data-close={ui.close}

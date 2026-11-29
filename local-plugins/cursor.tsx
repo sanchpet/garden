@@ -1,5 +1,5 @@
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
-import { cursorForms, type Form } from "./cursor-forms"
+import { cursorForms, placed } from "./cursor-forms"
 // @ts-ignore
 import script from "./cursor.inline"
 
@@ -7,11 +7,6 @@ import script from "./cursor.inline"
 // a marker and a scope's crosshair where the page asks for them. The drawings are baked here;
 // the page script mounts them and moves them.
 const forms = cursorForms()
-
-function placed(name: string, form: Form): string {
-  const [x, y] = form.hotspot
-  return `<span class="dc-form" data-form="${name}" style="transform:translate(${-x}px,${-y}px)">${form.svg}</span>`
-}
 
 const LAYER =
   `<div class="dc-pointer">` +
@@ -73,8 +68,16 @@ export const DrawnCursor = (() => {
 .drawn-cursor[data-mode="marker"] .dc-form[data-form="marker"],
 .drawn-cursor[data-mode="crosshair"] .dc-form[data-form="crosshair"],
 .drawn-cursor[data-mode="help"] .dc-form[data-form="help"],
-.drawn-cursor[data-mode="bracket"] .dc-form[data-form="dot"] {
+.drawn-cursor[data-mode="bracket"] .dc-form[data-form="dot"],
+.drawn-cursor[data-mode="hand"]:not([data-pressed="true"]) .dc-form[data-form="hand"],
+.drawn-cursor[data-mode="hand"][data-pressed="true"] .dc-form[data-form="grab"],
+.drawn-cursor[data-mode="grab"] .dc-form[data-form="grab"],
+.drawn-cursor[data-mode="pick"] .dc-form[data-form="pick"] {
   opacity: 1;
+}
+/* A hand closing on the case does not shrink: the pose itself shows the grip. */
+.drawn-cursor:is([data-mode="hand"], [data-mode="grab"])[data-pressed="true"] .dc-form > svg {
+  transform: none;
 }
 .drawn-cursor[data-pressed="true"] .dc-form > svg {
   transform: scale(0.86);
