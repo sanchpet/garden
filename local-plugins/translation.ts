@@ -33,6 +33,12 @@ export function markOf(lang: Language, kind: Translation, own?: string) {
   return { text: own?.trim() || words[kind], original: words.original, about: words.about }
 }
 
+// The home page is the owner's own text in each language: it never carries the mark.
+export function isHome(slug: string): boolean {
+  const lang = languageOf(slug)
+  return lang !== undefined && slug === `${lang}/index`
+}
+
 // The one published page the translation was made from, if it exists.
 export function originalOf(slug: string, published: Set<string>): string | undefined {
   return twinsOf(slug).find((twin) => published.has(twin))
@@ -63,6 +69,7 @@ export function translationProblems(
       return [`${slug}: unknown translation ${JSON.stringify(translation)}, no mark shown`]
     }
     if (!languageOf(slug)) return [`${slug}: translation set outside a language folder`]
+    if (isHome(slug)) return [`${slug}: the home page is the owner's own text, no mark shown`]
     if (!originalOf(slug, slugs)) {
       const others = LANGUAGES.filter((lang) => lang !== languageOf(slug)).join("/")
       return [`${slug}: translation set but no ${others} original at the same path`]

@@ -6,7 +6,7 @@ import path from "path"
 import { render } from "preact-render-to-string"
 import type { FullSlug } from "../quartz/util/path"
 import { entryOf } from "./feed-atom"
-import { translationMark } from "./translation-mark"
+import { translationMark, translationMarkCss } from "./translation-mark"
 import { contentProblems } from "./sources-index"
 import { feedLine, markOf, translationOf, translationProblems } from "./translation"
 
@@ -82,10 +82,46 @@ describe("the mark under the title", () => {
     assert.doesNotMatch(out, /<details/)
   })
 
+  test("the home page never carries it: its text is the owner's own", () => {
+    const home = new Set([...published, "ru/index", "en/index"])
+    assert.strictEqual(translationMark("en/index" as FullSlug, "machine", content, home), null)
+  })
+
   test("an unknown value, no value, or a page outside the language folders shows nothing", () => {
     assert.strictEqual(html("en/library/misbehaving", "ai"), "")
     assert.strictEqual(html("en/library/misbehaving", undefined), "")
     assert.strictEqual(html("misbehaving", "machine"), "")
+  })
+})
+
+describe("the slip", () => {
+  const css = translationMarkCss
+  const wide = css.slice(css.indexOf("@media (min-width: 1201px)"))
+  const margin = wide.slice(0, wide.indexOf("\n}\n") + 3)
+
+  test("is paper: cream with ink in both themes, not the page's ground", () => {
+    assert.match(css, /\.translation-mark \{[^}]*background: #f5ecdc;[^}]*color: #2b2b2b;/)
+    assert.match(css, /\.translation-mark p \{\s*color: #2b2b2b;/)
+  })
+
+  test("moves into the left margin only where the margin exists, and only on a page", () => {
+    assert.ok(margin.length > 30, "a wide-screen block")
+    assert.match(
+      margin,
+      /\.page-header \.translation-mark \{[^}]*position: absolute;[^}]*right: calc\(100% \+/,
+    )
+    assert.doesNotMatch(css.replace(margin, ""), /position: absolute;\s*top: 0\.25rem/)
+  })
+
+  test("scrolls away with the article: never sticky or fixed", () => {
+    assert.doesNotMatch(css, /position: (sticky|fixed)/)
+  })
+
+  test("the contents start below it on a page that carries it", () => {
+    assert.match(
+      margin,
+      /\.page:has\(\.page-header \.translation-mark\) nav\.dash-toc \{\s*margin-top: max\(clamp\(3rem, 20vh, 11rem\), 9\.5rem\);/,
+    )
   })
 })
 
@@ -111,6 +147,12 @@ describe("the build log", () => {
   test("a translation with no original is reported", () => {
     assert.deepStrictEqual(translationProblems([page("en/a", "edited")]), [
       "en/a: translation set but no ru original at the same path",
+    ])
+  })
+
+  test("a translation on the home page is reported, not shown", () => {
+    assert.deepStrictEqual(translationProblems([page("ru/index"), page("en/index", "machine")]), [
+      "en/index: the home page is the owner's own text, no mark shown",
     ])
   })
 
