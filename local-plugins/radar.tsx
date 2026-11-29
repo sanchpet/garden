@@ -33,7 +33,7 @@ import {
   RINGS,
   W,
   ageOf,
-  dateOf,
+  day,
   overlaps,
   place,
   polar,
@@ -89,17 +89,6 @@ const UI = {
 
 export function ringOf(value: unknown): Ring | undefined {
   return RINGS.find((ring) => ring === value)
-}
-
-export function day(value: unknown, lang: Language): string {
-  const date = dateOf(value)
-  if (!date) return ""
-  return date.toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  })
 }
 
 // The scope is a disc; the panel under it starts at BASE.
