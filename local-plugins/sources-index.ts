@@ -3,6 +3,7 @@
 // Quartz or the file system.
 
 import { timestamp } from "./feed-atom"
+import { translationProblems } from "./translation"
 import { isSource, isText, isUnknownType } from "./kinds"
 import { languageOf, twinsOf } from "./languages"
 import { seriesProblems } from "./series-index"
@@ -220,5 +221,10 @@ export function contentProblems(pages: Page[], normalise?: (target: string) => s
     isUnknownType(type) ? [`${slug}: unknown type ${JSON.stringify(type)}`] : [],
   )
   const series = seriesProblems(new Map(pages.map((page) => [page.slug, page.frontmatter])))
-  return [...types, ...series, ...buildSources(pages, normalise).problems]
+  return [
+    ...types,
+    ...series,
+    ...translationProblems(pages),
+    ...buildSources(pages, normalise).problems,
+  ]
 }

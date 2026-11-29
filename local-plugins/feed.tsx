@@ -1,3 +1,4 @@
+import type { BuildCtx } from "../quartz/util/ctx"
 import type { QuartzEmitterPlugin } from "../quartz/plugins/types"
 import { write } from "../quartz/plugins/emitters/helpers"
 import type { FullSlug } from "../quartz/util/path"
@@ -8,13 +9,16 @@ import {
   entryOf,
   FEED_STYLESHEET,
   firstImage,
+  pageUrl,
   renderFeed,
   type Entry,
 } from "./feed-atom"
 import { feedNote } from "./feed-note"
 import { FEED_SCRIPT, feedScript } from "./feed-copy"
 import { feedCss } from "./feed-style"
-import { siteText } from "./site-texts"
+import { publishedSlugs } from "./garden"
+import { plainText, siteText } from "./site-texts"
+import { feedLine, originalOf, translationOf } from "./translation"
 import { textFontFaces } from "./fonts"
 
 // publish.yaml greps the build log for this to report what the feed could not take as written.
@@ -39,7 +43,14 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
       const text = frontmatter.type === "note" ? blocksText(tree) : undefined
       const image = frontmatter.type === "note" ? firstImage(tree) : undefined
       const { entry, warnings } = entryOf(
-        { slug, lang: languageOf(slug), frontmatter, text, image },
+        {
+          slug,
+          lang: languageOf(slug),
+          frontmatter,
+          text,
+          image,
+          translated: translatedLine(slug, frontmatter.translation, ctx, site.base),
+        },
         site.base,
       )
       for (const warning of warnings) console.warn(`${FEED_PROBLEM_MARK}: ${warning}`)
@@ -82,3 +93,17 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
     ],
   }),
 })
+
+function translatedLine(
+  slug: string,
+  value: unknown,
+  ctx: BuildCtx,
+  base: string,
+): string | undefined {
+  const kind = translationOf(value)
+  const lang = languageOf(slug)
+  if (!kind || !lang) return undefined
+  const original = originalOf(slug, publishedSlugs(ctx))
+  const own = siteText(ctx.argv.directory, lang, `translation ${kind}`)
+  return feedLine(lang, kind, original && pageUrl(base, original), own && plainText(own))
+}
