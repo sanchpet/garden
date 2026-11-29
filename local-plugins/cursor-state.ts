@@ -22,7 +22,13 @@ const PROSE = [
 ].join(", ")
 const FOOTNOTE = "a[data-footnote-ref]"
 // Drawn objects that are links: the hand reaches for a marker there.
-const DRAWN = [".garden-drawing a", "a.radar-blip", "a.races-bib"].join(", ")
+const DRAWN = [
+  ".garden-drawing a",
+  "a.radar-blip",
+  "a.races-bib",
+  "a.library-crumb",
+  "a.library-plate",
+].join(", ")
 // The library is handled by hand: a book is picked off the shelf, the case is held and turned.
 const BOOK = ["a.bookcase-book", "a.shelves-book"].join(", ")
 const HELD = ".bookcase-stage.is-dragging"
