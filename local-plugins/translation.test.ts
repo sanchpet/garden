@@ -56,8 +56,9 @@ describe("the mark under the title", () => {
     assert.match(out, /Machine-translated from Russian, not yet edited by me/)
     assert.match(
       out,
-      /<a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving" hreflang="ru">original<\/a>/,
+      /<a class="internal" href="\.\.\/\.\.\/ru\/library\/misbehaving" hreflang="ru">see original<\/a>/,
     )
+    assert.match(html("ru/library/misbehaving", "machine"), />см\. оригинал<\/a>/)
   })
 
   test("the folded note is the switch's language note, as plain text", () => {
@@ -111,6 +112,24 @@ describe("the slip", () => {
       /\.page-header \.translation-mark \{[^}]*position: absolute;[^}]*right: calc\(100% \+/,
     )
     assert.doesNotMatch(css.replace(margin, ""), /position: absolute;\s*top: 0\.25rem/)
+  })
+
+  // In the margin the slip lies over the left sidebar's box, a sticky layer as tall as the
+  // contents: under it the link and the fold take no click (seen live on pages with contents).
+  test("in the margin it sits above the left sidebar and below the docked contents", () => {
+    const base = fs.readFileSync(
+      path.join(import.meta.dirname, "../quartz/styles/base.scss"),
+      "utf8",
+    )
+    const sidebar = Number(/\.sidebar\.left \{\s*z-index: (\d+);/.exec(base)?.[1])
+    const toc = fs.readFileSync(path.join(import.meta.dirname, "dash-toc.tsx"), "utf8")
+    const docked = Number(
+      /\.sidebar\.left:has\(nav\.dash-toc\.docked\) \{\s*z-index: (\d+);/.exec(toc)?.[1],
+    )
+    const slip = Number(/\.page-header \.translation-mark \{[^}]*z-index: (\d+);/.exec(margin)?.[1])
+    assert.ok(sidebar > 0 && docked > 0, "both layers found")
+    assert.ok(slip > sidebar, `slip ${slip} over sidebar ${sidebar}`)
+    assert.ok(slip < docked, `slip ${slip} under the docked contents ${docked}`)
   })
 
   test("scrolls away with the article: never sticky or fixed", () => {

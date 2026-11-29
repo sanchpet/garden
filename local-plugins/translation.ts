@@ -11,17 +11,19 @@ export function translationOf(value: unknown): Translation | undefined {
 }
 
 // Keyed by the language of the translated page; with two languages the original is the other one.
-const MARK: Record<Language, Record<Translation | "original" | "about", string>> = {
+const MARK: Record<Language, Record<Translation | "original" | "see" | "about", string>> = {
   ru: {
     machine: "Машинный перевод с английского, я его ещё не вычитывал",
     edited: "Переведено с английского с помощью ИИ, вычитано мной",
     original: "оригинал",
+    see: "см. оригинал",
     about: "О двух языках сайта",
   },
   en: {
     machine: "Machine-translated from Russian, not yet edited by me",
     edited: "Translated from Russian with AI, edited by me",
     original: "original",
+    see: "see original",
     about: "About the two languages",
   },
 }
@@ -30,7 +32,12 @@ const MARK: Record<Language, Record<Translation | "original" | "about", string>>
 // of `<lang>/site.md` replaces the engine's own, as the feed note does.
 export function markOf(lang: Language, kind: Translation, own?: string) {
   const words = MARK[lang]
-  return { text: own?.trim() || words[kind], original: words.original, about: words.about }
+  return {
+    text: own?.trim() || words[kind],
+    original: words.original,
+    see: words.see,
+    about: words.about,
+  }
 }
 
 // The home page is the owner's own text in each language: it never carries the mark.

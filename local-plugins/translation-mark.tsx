@@ -31,7 +31,7 @@ export function translationMark(
               href={resolveRelative(slug, original as FullSlug)}
               hreflang={languageOf(original)}
             >
-              {mark.original}
+              {mark.see}
             </a>
           </span>
         )}
@@ -144,6 +144,9 @@ export const translationMarkCss = `
     width: 12.5rem;
     max-width: none;
     margin: 0;
+    /* The left sidebar is a sticky layer (z-index 1) as tall as the contents: without this the
+       slip sits under it and takes no click. Below the docked contents and their veil (50). */
+    z-index: 2;
   }
   .page:has(.page-header .translation-mark) nav.dash-toc {
     margin-top: max(clamp(3rem, 20vh, 11rem), 9.5rem);
