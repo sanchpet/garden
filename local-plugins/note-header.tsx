@@ -6,7 +6,7 @@ import { RING, ringOf } from "./radar"
 import { day } from "./radar-layout"
 import { textDates } from "./stream-events"
 import { publishedSlugs } from "./garden"
-import { translationMark } from "./translation-mark"
+import { translationMark, translationMarkCss } from "./translation-mark"
 
 const LABELS = {
   ru: {
@@ -68,13 +68,8 @@ export const NoteHeader = (() => {
     const stream = is("stream")
     // A note is headed by its day; an edit date and a reading time say nothing about two lines.
     const note = is("note")
-    // The home page has no fields to head, but a translated one still says so under its title.
-    if (classes.includes("home")) {
-      const slug = fileData.slug as FullSlug
-      const mark = translationMark(slug, fm.translation, ctx.argv.directory, publishedSlugs(ctx))
-      return mark && <div class="note-header">{mark}</div>
-    }
-    if (!text && !book && !course && !tool && !calendar && !stream) return null
+    if ((!text && !book && !course && !tool && !calendar && !stream) || classes.includes("home"))
+      return null
 
     const lang = cfg.locale.startsWith("ru") ? "ru" : "en"
     const l = LABELS[lang]
@@ -190,48 +185,7 @@ export const NoteHeader = (() => {
   }
 
   Header.css = `
-.translation-mark {
-  margin: -0.5rem 0 1.5rem;
-  color: var(--darkgray);
-}
-/* Alone under a title (the home page), it clears the title's pencil line. */
-.note-header > .translation-mark:first-child {
-  margin-top: 1rem;
-}
-.translation-mark > p {
-  margin: 0;
-  font-family: "Caveat", cursive;
-  font-weight: 700;
-  font-size: 1.15rem;
-  line-height: 1.3;
-}
-.translation-mark a.internal {
-  padding: 0;
-  background: none;
-}
-.translation-mark .to-original {
-  white-space: nowrap;
-}
-.translation-mark summary {
-  width: fit-content;
-  margin-top: 0.15rem;
-  font-family: "Caveat", cursive;
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--gray);
-  cursor: pointer;
-}
-.translation-mark summary:hover,
-.translation-mark details[open] summary {
-  color: var(--secondary);
-}
-.translation-mark details > p {
-  max-width: 36rem;
-  margin: 0.4rem 0 0;
-  font-family: var(--bodyFont);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
+${translationMarkCss}
 .note-annotation {
   margin: 0.75rem 0 1.25rem;
   font-family: var(--bodyFont);
