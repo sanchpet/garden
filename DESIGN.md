@@ -137,7 +137,7 @@ One palette for the page and for what is drawn on it: paper and ink, steel blue 
 
 ## Typography
 
-**Hand:** Caveat (variable, 400–700), served from the site.
+**Hand:** Caveat at a single static weight, 700, served from the site; whatever weight a rule asks for, it renders at 700.
 **Text and headings:** Literata, a book serif with Cyrillic. **Code:** IBM Plex Mono.
 
 **Character:** a printed page annotated by its owner. Literata carries reading; Caveat carries what the hand wrote, on an object or in the margin.
