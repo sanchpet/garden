@@ -63,9 +63,11 @@ plugins:
     enabled: true
     options:
       defaultDateType: modified
+      # git first: note-properties copies `created` into `modified` when a text has none,
+      # so frontmatter would date every page by its creation. git only sets `modified`.
       priority:
-        - frontmatter
         - git
+        - frontmatter
         - filesystem
     order: 10
   - source: "@quartz-community/syntax-highlighting"
