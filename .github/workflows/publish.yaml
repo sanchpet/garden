@@ -67,6 +67,21 @@ jobs:
       - name: Serve third-party code from the site
         run: npx tsx scripts/self-host/cli.ts public
 
+      # The two replicas pull a publication up to a minute apart, and an open tab keeps the
+      # stylesheets it loaded, so hashed files the new build dropped stay published for a week.
+      # A missing branch means a first publication; any other failure stops it.
+      - name: Keep the previous build's hashed files
+        run: |
+          url="https://github.com/${{ github.repository }}.git"
+          status=0
+          git ls-remote --exit-code --heads "$url" public > /dev/null || status=$?
+          case $status in
+            0) git clone -q --depth 1 --branch public "$url" previous ;;
+            2) mkdir previous ;;
+            *) exit "$status" ;;
+          esac
+          npx tsx scripts/retain/cli.ts previous public
+
       # A .br copy beside each text file, which the server sends to browsers that accept brotli,
       # and an .etag beside every file, so both replicas answer a revalidation alike.
       - name: Compress and tag for the server
