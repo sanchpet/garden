@@ -142,7 +142,9 @@ One palette for the page and for what is drawn on it: paper and ink, steel blue 
 
 **Character:** a printed page annotated by its owner. Literata carries reading; Caveat carries what the hand wrote, on an object or in the margin.
 
-The roman Literata faces are preloaded with `font-display: block`: the text waits for them, up to the browser's 3 s, rather than being drawn in another face and rewrapped. The other faces swap in, over Times New Roman and Courier New scaled to take the same room (`local-plugins/fonts.ts`, numbers from `brand/src/fallback_metrics.py`), which is also what a page shows if the roman faces never come. A cover's box is sized from its proportions before the image loads, for the same reason.
+The roman Literata faces are preloaded with `font-display: block`: the text waits for them rather than being drawn in another face and rewrapped. The other faces swap in, over local faces scaled to take the same room (`local-plugins/fonts.ts`, numbers from `brand/src/fallback_metrics.py`): Times New Roman and Courier New, their Liberation and Tinos/Cousine twins on Linux, Noto Serif and Droid Sans Mono on Android.
+
+The wait is capped at 1 s after the first frame. A page whose roman faces have not come by then stays in the fallback, which the hidden text is already laid out in, so nothing moves; the next page of the session gets Literata from the cache. Without JS the browser's own 3 s hold applies. A cover's box is sized from its proportions before the image loads, for the same reason.
 
 ### Hierarchy
 

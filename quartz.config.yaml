@@ -124,10 +124,10 @@ plugins:
       useThemeFonts: false
       # Stacks, not names: the fallback faces of local-plugins/fonts.ts hold the web fonts' room
       # until they arrive. Weights only matter for Google Fonts, which this site does not use.
-      header: '"Literata", "Literata Fallback", serif'
-      body: '"Literata", "Literata Fallback", serif'
+      header: '"Literata", "Literata Fallback", "Literata Fallback Android", serif'
+      body: '"Literata", "Literata Fallback", "Literata Fallback Android", serif'
       code: '"IBM Plex Mono", "IBM Plex Mono Fallback", monospace'
-      interface: '"Literata", "Literata Fallback", serif'
+      interface: '"Literata", "Literata Fallback", "Literata Fallback Android", serif'
   - source: "@quartz-themes/core"
     enabled: false
     options:

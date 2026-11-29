@@ -7,7 +7,10 @@ width in the fallback) and ascent/descent/line-gap overrides (the web font's, di
 size-adjust, which scales them too).
 
 Run on macOS, where the local faces are, after a change of fonts or a large change of the texts:
-uv run --with fonttools --with brotli --with uharfbuzz python fallback_metrics.py <texts dir>
+uv run --with fonttools --with brotli --with uharfbuzz python fallback_metrics.py <texts dir> [<android dir>]
+
+The Android faces are fitted when a directory with Android's NotoSerif-{Regular,Bold,Italic}.ttf
+and DroidSansMono.ttf is given (platform/external/noto-fonts and platform/frameworks/base in AOSP).
 """
 
 import io
@@ -78,32 +81,52 @@ def overrides(web: TTFont, size: float) -> dict:
 
 def main() -> None:
     texts = Path(sys.argv[1])
+    android = Path(sys.argv[2]) if len(sys.argv) > 2 else None
     en, ru = corpus(texts, "en"), corpus(texts, "ru")
     # Body text is set at about 18px and headings at 25-35px in weight 600: the optical sizes and
     # weights the browser will pick from the variable font for each.
     styles = {
-        "normal": ("normal", {"wght": 400, "opsz": 18}, "Times New Roman.ttf"),
-        "bold": ("normal", {"wght": 600, "opsz": 30}, "Times New Roman Bold.ttf"),
-        "italic": ("italic", {"wght": 400, "opsz": 18}, "Times New Roman Italic.ttf"),
+        "normal": ("normal", {"wght": 400, "opsz": 18}),
+        "bold": ("normal", {"wght": 600, "opsz": 30}),
+        "italic": ("italic", {"wght": 400, "opsz": 18}),
     }
+    # Times New Roman on macOS, iOS and Windows (Liberation Serif and Tinos share its widths);
+    # Noto Serif on Android, where there is no Times.
+    serifs = {
+        "": {
+            "normal": SUPPLEMENTAL / "Times New Roman.ttf",
+            "bold": SUPPLEMENTAL / "Times New Roman Bold.ttf",
+            "italic": SUPPLEMENTAL / "Times New Roman Italic.ttf",
+        }
+    }
+    monos = {"": SUPPLEMENTAL / "Courier New.ttf"}
+    if android:
+        serifs["android-"] = {
+            "normal": android / "NotoSerif-Regular.ttf",
+            "bold": android / "NotoSerif-Bold.ttf",
+            "italic": android / "NotoSerif-Italic.ttf",
+        }
+        monos["android-"] = android / "DroidSansMono.ttf"
     out: dict = {}
-    for name, (style, axes, local) in styles.items():
-        latin = font(FONTS / f"literata-latin-opsz-{style}.woff2", **axes)
-        cyrillic = font(FONTS / f"literata-cyrillic-opsz-{style}.woff2", **axes)
-        fallback = font(SUPPLEMENTAL / local)
-        # The Latin face is fitted on the English texts whole.
-        latin_size = width(latin, en, OTHER) / width(fallback, en, OTHER)
-        # A Russian line takes its spaces and punctuation from the Latin face, so the Cyrillic
-        # face is fitted to make up the rest of the line's width.
-        ru_web = width(latin, ru, OTHER) + width(cyrillic, ru, CYRILLIC)
-        cyrillic_size = (ru_web - latin_size * width(fallback, ru, OTHER)) / width(
-            fallback, ru, CYRILLIC
-        )
-        out[f"literata-latin-{name}"] = overrides(latin, latin_size)
-        out[f"literata-cyrillic-{name}"] = overrides(cyrillic, cyrillic_size)
+    for prefix, locals_ in serifs.items():
+        for name, (style, axes) in styles.items():
+            latin = font(FONTS / f"literata-latin-opsz-{style}.woff2", **axes)
+            cyrillic = font(FONTS / f"literata-cyrillic-opsz-{style}.woff2", **axes)
+            fallback = font(locals_[name])
+            # The Latin face is fitted on the English texts whole.
+            latin_size = width(latin, en, OTHER) / width(fallback, en, OTHER)
+            # A Russian line takes its spaces and punctuation from the Latin face, so the
+            # Cyrillic face is fitted to make up the rest of the line's width.
+            ru_web = width(latin, ru, OTHER) + width(cyrillic, ru, CYRILLIC)
+            cyrillic_size = (ru_web - latin_size * width(fallback, ru, OTHER)) / width(
+                fallback, ru, CYRILLIC
+            )
+            out[f"{prefix}literata-latin-{name}"] = overrides(latin, latin_size)
+            out[f"{prefix}literata-cyrillic-{name}"] = overrides(cyrillic, cyrillic_size)
     plex = font(PLEX / "ibm-plex-mono-latin-400-normal.woff2")
-    courier = font(SUPPLEMENTAL / "Courier New.ttf")
-    out["plex-mono"] = overrides(plex, width(plex, en, OTHER) / width(courier, en, OTHER))
+    for prefix, local in monos.items():
+        mono = font(local)
+        out[f"{prefix}plex-mono"] = overrides(plex, width(plex, en, OTHER) / width(mono, en, OTHER))
     print(json.dumps(out, indent=2))
 
 

@@ -115,7 +115,14 @@ export const SiteFonts: QuartzEmitterPlugin = () => ({
   },
   async *partialEmit() {},
   externalResources: () => ({
-    additionalHead: [(page: QuartzPluginData) => h(Fragment, null, preloads(page))],
+    additionalHead: [
+      (page: QuartzPluginData) => h(Fragment, null, preloads(page)),
+      () =>
+        h("script", {
+          "data-persist": "true",
+          dangerouslySetInnerHTML: { __html: DEADLINE_SCRIPT },
+        }),
+    ],
   }),
 })
 
@@ -155,74 +162,120 @@ export function holdRoman(css: string): string {
 // Until a web font arrives the page is drawn in a local face; where its width and line height
 // differ, the page jumps on the swap. These faces take the room the web fonts will take:
 // brand/src/fallback_metrics.py computes the overrides by setting the texts in the shipped
-// files and in the local faces. Times New Roman and Courier New are on macOS,
-// iOS and Windows; elsewhere the stack falls through to the generic family as before.
+// files and in the local faces. Times New Roman is on macOS, iOS and Windows, and Liberation
+// Serif and Tinos on Linux and ChromeOS share its widths; Android has none of them, and its
+// Noto Serif gets a family of its own. A face whose local() finds nothing fails, and the browser
+// goes on to the next family in the stack.
 type Metrics = { size: number; ascent: number; descent: number; lineGap: number }
 type Fallback = { family: string; local: string[]; weight: string; style: string; range?: string }
 const CYRILLIC_RANGE = "U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116"
+
+export const SERIF_FALLBACK = '"Literata Fallback", "Literata Fallback Android", serif'
+
+// A local() name picks one face, so the bold and italic faces name their own files: a family
+// name there would match the regular glyphs and break the widths.
+type Faces = { normal: string[]; bold: string[]; italic: string[] }
+type Fitted = { normal: Metrics; bold: Metrics; italic: Metrics }
+const TIMES: Faces = {
+  normal: [
+    "Times New Roman",
+    "TimesNewRomanPSMT",
+    "Liberation Serif",
+    "LiberationSerif",
+    "Tinos",
+    "Tinos-Regular",
+  ],
+  bold: [
+    "Times New Roman Bold",
+    "TimesNewRomanPS-BoldMT",
+    "Liberation Serif Bold",
+    "LiberationSerif-Bold",
+    "Tinos Bold",
+    "Tinos-Bold",
+  ],
+  italic: [
+    "Times New Roman Italic",
+    "TimesNewRomanPS-ItalicMT",
+    "Liberation Serif Italic",
+    "LiberationSerif-Italic",
+    "Tinos Italic",
+    "Tinos-Italic",
+  ],
+}
+// Android's serif family (frameworks/base data/fonts/fonts.xml), static files.
+const NOTO_SERIF: Faces = {
+  normal: ["Noto Serif", "NotoSerif", "NotoSerif-Regular"],
+  bold: ["Noto Serif Bold", "NotoSerif-Bold"],
+  italic: ["Noto Serif Italic", "NotoSerif-Italic"],
+}
+
+function literataFallbacks(
+  family: string,
+  faces: Faces,
+  latin: Fitted,
+  cyrillic: Fitted,
+): [Fallback, Metrics][] {
+  const styles = [
+    ["normal", "400", "normal"],
+    ["bold", "500 900", "normal"],
+    ["italic", "400 900", "italic"],
+  ] as const
+  const out: [Fallback, Metrics][] = []
+  for (const [fitted, range] of [
+    [latin, undefined],
+    // Declared after the Latin faces, so they are checked first for the letters in their range.
+    [cyrillic, CYRILLIC_RANGE],
+  ] as const) {
+    for (const [name, weight, style] of styles) {
+      out.push([{ family, local: faces[name], weight, style, range }, fitted[name]])
+    }
+  }
+  return out
+}
+
 const FALLBACKS: [Fallback, Metrics][] = [
-  [
+  ...literataFallbacks(
+    "Literata Fallback",
+    TIMES,
     {
-      family: "Literata Fallback",
-      local: ["Times New Roman", "TimesNewRomanPSMT"],
-      weight: "400",
-      style: "normal",
+      normal: { size: 117.11, ascent: 100.51, descent: 26.3, lineGap: 0 },
+      bold: { size: 114.44, ascent: 102.85, descent: 26.91, lineGap: 0 },
+      italic: { size: 110.01, ascent: 106.99, descent: 28.0, lineGap: 0 },
     },
-    { size: 117.11, ascent: 100.51, descent: 26.3, lineGap: 0 },
-  ],
-  [
     {
-      family: "Literata Fallback",
-      local: ["Times New Roman Bold", "TimesNewRomanPS-BoldMT"],
-      weight: "500 900",
-      style: "normal",
+      normal: { size: 118.3, ascent: 99.49, descent: 26.03, lineGap: 0 },
+      bold: { size: 114.5, ascent: 102.79, descent: 26.9, lineGap: 0 },
+      italic: { size: 109.56, ascent: 107.43, descent: 28.11, lineGap: 0 },
     },
-    { size: 114.44, ascent: 102.85, descent: 26.91, lineGap: 0 },
-  ],
-  [
+  ),
+  ...literataFallbacks(
+    "Literata Fallback Android",
+    NOTO_SERIF,
     {
-      family: "Literata Fallback",
-      local: ["Times New Roman Italic", "TimesNewRomanPS-ItalicMT"],
-      weight: "400 900",
-      style: "italic",
+      normal: { size: 98.55, ascent: 119.43, descent: 31.25, lineGap: 0 },
+      bold: { size: 96.28, ascent: 122.25, descent: 31.99, lineGap: 0 },
+      italic: { size: 95.21, ascent: 123.63, descent: 32.35, lineGap: 0 },
     },
-    { size: 110.01, ascent: 106.99, descent: 28.0, lineGap: 0 },
-  ],
-  // Declared after the Latin faces, so they are checked first for the letters in their range.
-  [
     {
-      family: "Literata Fallback",
-      local: ["Times New Roman", "TimesNewRomanPSMT"],
-      weight: "400",
-      style: "normal",
-      range: CYRILLIC_RANGE,
+      normal: { size: 98.39, ascent: 119.63, descent: 31.3, lineGap: 0 },
+      bold: { size: 96.97, ascent: 121.38, descent: 31.76, lineGap: 0 },
+      italic: { size: 92.23, ascent: 127.61, descent: 33.39, lineGap: 0 },
     },
-    { size: 118.3, ascent: 99.49, descent: 26.03, lineGap: 0 },
-  ],
-  [
-    {
-      family: "Literata Fallback",
-      local: ["Times New Roman Bold", "TimesNewRomanPS-BoldMT"],
-      weight: "500 900",
-      style: "normal",
-      range: CYRILLIC_RANGE,
-    },
-    { size: 114.5, ascent: 102.79, descent: 26.9, lineGap: 0 },
-  ],
-  [
-    {
-      family: "Literata Fallback",
-      local: ["Times New Roman Italic", "TimesNewRomanPS-ItalicMT"],
-      weight: "400 900",
-      style: "italic",
-      range: CYRILLIC_RANGE,
-    },
-    { size: 109.56, ascent: 107.43, descent: 28.11, lineGap: 0 },
-  ],
+  ),
+  // Courier New, its Linux twins and Android's Droid Sans Mono all set 0.6 em per character.
   [
     {
       family: "IBM Plex Mono Fallback",
-      local: ["Courier New", "CourierNewPSMT"],
+      local: [
+        "Courier New",
+        "CourierNewPSMT",
+        "Liberation Mono",
+        "LiberationMono",
+        "Cousine",
+        "Cousine-Regular",
+        "Droid Sans Mono",
+        "DroidSansMono",
+      ],
       weight: "400 700",
       style: "normal",
     },
@@ -263,8 +316,56 @@ export function textFontFaces(): string {
   return load().css
 }
 
+// On a slow first visit the text would wait up to the browser's 3 s for the roman faces. A second
+// after the first frame the page gives up on them: `font-late` sets the text in the fallback,
+// which the hidden text is already laid out in, so nothing moves, and the late font is not
+// swapped into this page. The next page in the session gets it, from the cache. The script
+// persists across SPA navigations, which do not rerun head scripts. Without JS, the 3 s hold.
+export const DEADLINE_MS = 1000
+export const DEADLINE_SCRIPT = `(() => {
+  const fonts = document.fonts
+  if (!fonts || !fonts.check) return
+  const root = document.documentElement
+  const spec = "1em Literata"
+  const sample = () => (root.lang.startsWith("ru") ? "aя" : "a")
+  const ready = () => fonts.check(spec, sample())
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      if (ready()) return
+      root.classList.add("font-late")
+      fonts.load(spec, sample())
+    }, ${DEADLINE_MS}),
+  )
+  document.addEventListener("nav", () => {
+    if (!root.classList.contains("font-late")) return
+    if (ready()) root.classList.remove("font-late")
+    else fonts.load(spec, sample())
+  })
+})()`
+
+const LITERATA_VARS = [
+  "--titleFont",
+  "--headerFont",
+  "--bodyFont",
+  "--font-text",
+  "--font-interface",
+  "--h1-font",
+  "--h2-font",
+  "--h3-font",
+  "--h4-font",
+  "--h5-font",
+  "--h6-font",
+]
+
+// The fonts plugin sets the variables in its own, later layer; the important flag is what lets
+// this rule, in the component layer, win over it.
+export function lateRule(): string {
+  const vars = LITERATA_VARS.map((name) => `${name}: ${SERIF_FALLBACK} !important;`).join(" ")
+  return `:root.font-late { ${vars} }`
+}
+
 export const SiteFontFaces = (() => {
   const Faces: QuartzComponent = () => null
-  Faces.css = `${holdRoman(load().css)}\n${fallbackFaces()}`
+  Faces.css = `${holdRoman(load().css)}\n${fallbackFaces()}\n${lateRule()}`
   return Faces
 }) satisfies QuartzComponentConstructor
