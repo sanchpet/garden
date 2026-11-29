@@ -911,9 +911,15 @@ article:has(.bookcase) + .page-listing {
   margin: 1.1rem 0 0.3rem;
   font-family: "Caveat", cursive;
   font-size: 1.3rem;
-  font-weight: 700 !important;
   line-height: 1.1;
   color: var(--gray);
+}
+/* This stylesheet is unlayered, so the garden's important heading weight in the core's layer
+   wins over it; only a rule in that layer outranks it. */
+@layer quartz-base {
+  .bookcase-list h3 {
+    font-weight: 700 !important;
+  }
 }
 .bookcase-list h3:first-child {
   margin-top: 0;
