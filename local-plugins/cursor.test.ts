@@ -1,7 +1,7 @@
 import assert from "node:assert"
 import test, { describe } from "node:test"
-import { resolveCursor, shouldDraw } from "./cursor-state"
-import { cursorForms } from "./cursor-forms"
+import { resolveCursor, shouldDraw, withoutHands } from "./cursor-state"
+import { cursorForms, handForms, handsMarkup } from "./cursor-forms"
 
 // A stand-in for an element: `closest` answers from the selectors it is declared to match,
 // in the shape the page has (a link inside a paragraph of the article, and so on).
@@ -65,8 +65,8 @@ describe("resolveCursor", () => {
   })
 
   test("a drawn link takes the marker, a footnote mark the question", () => {
-    const book = new Node("a", is("a.bookcase-book", "a[href]"))
-    assert.strictEqual(resolveCursor(book).mode, "marker")
+    const bib = new Node("a", is("a.races-bib", "a[href]"))
+    assert.strictEqual(resolveCursor(bib).mode, "marker")
     const mark = new Node("a", is("a[data-footnote-ref]", "a[href]", PROSE), paragraph)
     assert.strictEqual(resolveCursor(mark).mode, "help")
   })
@@ -78,6 +78,64 @@ describe("resolveCursor", () => {
       resolveCursor(new Node("a", is("a.radar-blip", "a[href]"), scope)).mode,
       "marker",
     )
+  })
+})
+
+describe("the library is handled by hand", () => {
+  const stage = new Node("div", is(".bookcase.is-live .bookcase-stage"))
+  const held = new Node(
+    "div",
+    is(".bookcase.is-live .bookcase-stage", ".bookcase-stage.is-dragging"),
+  )
+
+  test("an open hand over the case, a picking hand over a book", () => {
+    assert.strictEqual(resolveCursor(new Node("path", is(), stage)).mode, "hand")
+    const book = new Node("a", is("a.bookcase-book", "a[href]"), stage)
+    assert.strictEqual(resolveCursor(book).mode, "pick")
+    assert.strictEqual(resolveCursor(new Node("a", is("a.shelves-book", "a[href]"))).mode, "pick")
+  })
+
+  test("a closed hand while the case is dragged, even over a book", () => {
+    assert.strictEqual(resolveCursor(new Node("path", is(), held)).mode, "grab")
+    const book = new Node("a", is("a.bookcase-book", "a[href]"), held)
+    assert.strictEqual(resolveCursor(book).mode, "grab")
+  })
+
+  test("the case's own buttons keep their brackets", () => {
+    const button = new Node("button", is("button:not(:disabled)"), stage)
+    assert.strictEqual(resolveCursor(button).mode, "bracket")
+  })
+
+  test("until a page brings the hands, a book takes the marker and the case the pencil", () => {
+    assert.strictEqual(withoutHands("pick"), "marker")
+    assert.strictEqual(withoutHands("hand"), "pencil")
+    assert.strictEqual(withoutHands("grab"), "pencil")
+    assert.strictEqual(withoutHands("underline"), "underline")
+  })
+})
+
+describe("the hands", () => {
+  const hands = handForms()
+
+  test("are drawn in the pencil's theme colour over the page's ground", () => {
+    for (const form of Object.values(hands)) {
+      assert.match(form.svg, /stroke="var\(--darkgray\)"/)
+      assert.match(form.svg, /fill="var\(--light\)"/)
+    }
+  })
+
+  test("act at the palm when holding and at the fingertip when picking", () => {
+    for (const form of Object.values(hands)) assert.ok(form.hotspot.every((v) => v > 0 && v < 32))
+    assert.ok(hands.pick.hotspot[1] < 8, "the fingertip is at the top of the drawing")
+    assert.ok(hands.open.hotspot[1] > 14 && hands.grab.hotspot[1] > 14, "the palm is low")
+  })
+
+  test("ship with the library's views, not in every page's cursor", () => {
+    assert.ok(!("hand" in cursorForms()))
+    const markup = handsMarkup()
+    for (const name of ["hand", "grab", "pick"])
+      assert.match(markup, new RegExp(`data-form="${name}"`))
+    assert.strictEqual(handsMarkup(), markup, "the same strokes on every build")
   })
 })
 

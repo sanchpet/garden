@@ -127,6 +127,7 @@
     "leaflet": "1.9.4",
     "leaflet.markercluster": "1.5.3",
     "mermaid": "11.17.2",
+    "path-data-parser": "0.1.0",
     "pixi.js": "8.23.0",
     "prettier": "^3.8.1",
     "tsx": "^4.21.0",

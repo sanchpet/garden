@@ -1,7 +1,8 @@
 // The drawn cursor: what the pointer turns into over each part of the page, and when the
 // page draws it at all. The DOM-free half, shared by the build and the page script.
 
-export type CursorMode = "pencil" | "underline" | "bracket" | "marker" | "help" | "crosshair"
+export type CursorMode =
+  "pencil" | "underline" | "bracket" | "marker" | "help" | "crosshair" | "hand" | "grab" | "pick"
 
 // What resolveCursor needs from an element: Element.closest, so tests can pass a stand-in.
 export interface Closest {
@@ -21,13 +22,11 @@ const PROSE = [
 ].join(", ")
 const FOOTNOTE = "a[data-footnote-ref]"
 // Drawn objects that are links: the hand reaches for a marker there.
-const DRAWN = [
-  ".garden-drawing a",
-  "a.radar-blip",
-  "a.bookcase-book",
-  "a.shelves-book",
-  "a.races-bib",
-].join(", ")
+const DRAWN = [".garden-drawing a", "a.radar-blip", "a.races-bib"].join(", ")
+// The library is handled by hand: a book is picked off the shelf, the case is held and turned.
+const BOOK = ["a.bookcase-book", "a.shelves-book"].join(", ")
+const HELD = ".bookcase-stage.is-dragging"
+const CASE = [".bookcase.is-live .bookcase-stage", ".bookcase-volume"].join(", ")
 const ACTION = [
   "a[href]",
   "button:not(:disabled)",
@@ -53,6 +52,8 @@ export function resolveCursor<T extends Closest>(target: T | null): Resolved<T> 
   const at = (selector: string) => target.closest(selector) as T | null
   const footnote = at(FOOTNOTE)
   if (footnote) return { mode: "help", target: footnote }
+  if (at(HELD)) return { mode: "grab", target: null }
+  if (at(BOOK)) return { mode: "pick", target: null }
   const drawn = at(DRAWN)
   if (drawn) return { mode: "marker", target: drawn }
   if (at(QUIET)) return { mode: "pencil", target: null }
@@ -63,7 +64,16 @@ export function resolveCursor<T extends Closest>(target: T | null): Resolved<T> 
     return { mode: "bracket", target: at(BLOCK) ?? action }
   }
   if (at(SCOPE)) return { mode: "crosshair", target: null }
+  if (at(CASE)) return { mode: "hand", target: null }
   return { mode: "pencil", target: null }
+}
+
+// The hands come with the library's views; until a page has brought them, a book takes the
+// marker and the case the pencil, as everywhere else.
+export function withoutHands(mode: CursorMode): CursorMode {
+  if (mode === "pick") return "marker"
+  if (mode === "hand" || mode === "grab") return "pencil"
+  return mode
 }
 
 export interface Environment {

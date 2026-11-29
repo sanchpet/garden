@@ -1,6 +1,7 @@
 import { viewRegistry } from "@quartz-community/bases-page"
 import { FullSlug, resolveRelative } from "../quartz/util/path"
 import { languageOf } from "./bilingual"
+import { handsMarkup } from "./cursor-forms"
 import {
   BURGUNDY,
   CREAM,
@@ -32,6 +33,9 @@ import {
   type Shelved,
 } from "./bookcase"
 import { bookSize, hashPath, type Point } from "./bookcase/geometry"
+
+// The cursor's hands come with the library's views only (cursor-forms.ts, handsMarkup).
+const CURSOR_HANDS = handsMarkup()
 
 // A Bases view, `type: shelves`: the same books as the bookcase, face on — spines in rows that
 // wrap with the page, a pencil board under each row, and after the shelves the stacks from the
@@ -275,7 +279,7 @@ viewRegistry.register({
       stacks[0].unshift(reading)
     }
     return (
-      <div class="shelves">
+      <div class="shelves" data-cursor-hands={CURSOR_HANDS}>
         {groups.map((group) => (
           <section class="shelves-shelf">
             <div class="shelves-row">

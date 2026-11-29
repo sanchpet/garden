@@ -1,4 +1,4 @@
-import { resolveCursor, shouldDraw, type CursorMode } from "./cursor-state"
+import { resolveCursor, shouldDraw, withoutHands, type CursorMode } from "./cursor-state"
 
 // The drawn cursor's page side. Listeners are set once, the script runs once per page load;
 // `nav` (every page, the first included) re-reads the environment.
@@ -20,6 +20,7 @@ let stale = false
 let frame = 0
 let mode: CursorMode = "pencil"
 let attached: Element | null = null
+let hands = false
 
 function environment() {
   return {
@@ -45,6 +46,17 @@ function mount(): boolean {
   underlines = layer.querySelector(".dc-underlines")
   underlineTemplate = layer.querySelector("template.dc-underline")
   html.append(layer)
+  return true
+}
+
+// The library's views carry the hands (cursor-forms.ts, handsMarkup); taken up once, they stay
+// in the layer for the rest of the visit.
+function takeHands(): boolean {
+  if (hands) return true
+  const markup = document.querySelector<HTMLElement>("[data-cursor-hands]")?.dataset.cursorHands
+  if (!markup || !pointer) return false
+  pointer.insertAdjacentHTML("beforeend", markup)
+  hands = true
   return true
 }
 
@@ -108,7 +120,9 @@ function render() {
     hovered = document.elementFromPoint(x, y)
     stale = false
   }
-  const { mode: next, target } = resolveCursor(hovered)
+  const { mode: wanted, target } = resolveCursor(hovered)
+  const handless = withoutHands(wanted)
+  const next = wanted === handless || takeHands() ? wanted : handless
   attach(next, target)
   layer.dataset.mode = next
 
