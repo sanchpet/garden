@@ -44,3 +44,20 @@ export async function fetchCanonical(url: URL): Promise<Response> {
   const [_, redirect] = text.match(canonicalRegex) ?? []
   return redirect ? fetch(`${new URL(redirect, url)}`) : res
 }
+
+// The build-wide stylesheets and scripts stay in the head through an in-place navigation, so a
+// page from a newer build would be drawn with the older build's styles. Their names carry a
+// content hash: within one build every page lists the same ones.
+const buildAssets = "link[rel=stylesheet][data-persist][href], script[data-persist][src]"
+
+export function assetPaths(head: ParentNode, base: string | URL): Set<string> {
+  return new Set(
+    [...head.querySelectorAll(buildAssets)].map(
+      (el) => new URL(el.getAttribute("href") ?? el.getAttribute("src")!, base).pathname,
+    ),
+  )
+}
+
+export function fromAnotherBuild(loaded: Set<string>, next: ParentNode, nextUrl: URL): boolean {
+  return [...assetPaths(next, nextUrl)].some((path) => !loaded.has(path))
+}

@@ -1,6 +1,6 @@
 import micromorph from "micromorph"
 import { FullSlug, RelativeURL, getFullSlug, normalizeRelativeURLs } from "../../util/path"
-import { fetchCanonical } from "./util"
+import { assetPaths, fetchCanonical, fromAnotherBuild } from "./util"
 
 // adapted from `micromorph`
 // https://github.com/natemoo-re/micromorph
@@ -64,6 +64,8 @@ function stopLoading() {
 
 let isNavigating = false
 let p: DOMParser
+// Read once, against the address the head was loaded from: the router moves the address later.
+const loadedAssets = assetPaths(document.head, window.location.href)
 
 // Pages fetched ahead of a likely navigation (e.g. the same page in another language),
 // so that navigating to them needs no network round trip.
@@ -101,6 +103,13 @@ async function _navigate(url: URL, isBack: boolean = false, opts: SpaNavigateOpt
 
   if (!contents) return
 
+  const html = p.parseFromString(contents, "text/html")
+  // A deploy since this tab loaded: only a full load brings the new build's styles and scripts.
+  if (fromAnotherBuild(loadedAssets, html.head, url)) {
+    window.location.assign(url)
+    return
+  }
+
   // notify about to nav
   const event: CustomEventMap["prenav"] = new CustomEvent("prenav", { detail: {} })
   document.dispatchEvent(event)
@@ -109,7 +118,6 @@ async function _navigate(url: URL, isBack: boolean = false, opts: SpaNavigateOpt
   cleanupFns.forEach((fn) => fn())
   cleanupFns.clear()
 
-  const html = p.parseFromString(contents, "text/html")
   normalizeRelativeURLs(html, url)
 
   let title = html.querySelector("title")?.textContent
