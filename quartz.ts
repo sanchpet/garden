@@ -19,6 +19,7 @@ import { ParagraphPerLine } from "./local-plugins/paragraphs"
 import { VaultPaths } from "./local-plugins/vault-paths"
 import { FootnoteLinks, FootnoteTooltip } from "./local-plugins/footnotes"
 import { NoteHeader } from "./local-plugins/note-header"
+import { LibraryLink } from "./local-plugins/library-link"
 import { ViewCount } from "./local-plugins/views"
 import { SiteFooter } from "./local-plugins/site-footer"
 import { DashToc } from "./local-plugins/dash-toc"
@@ -74,6 +75,7 @@ export const layout = await loadQuartzLayout()
 const header = [
   SiteFontFaces(),
   HomeLogo(),
+  LibraryLink({ position: "header" }),
   StreamLink(),
   LanguageSwitch(),
   GardenStyles(),
@@ -82,6 +84,7 @@ const header = [
   FootnoteTooltip(),
 ]
 const noteHeader = NoteHeader()
+const libraryEnd = LibraryLink({ position: "end" })
 const cover = NoteCover()
 const races = RaceCalendar()
 const series = Series()
@@ -100,6 +103,7 @@ for (const pageLayout of [layout.defaults, ...Object.values(layout.byPageType)])
   // The Properties table and content-meta are off in the YAML, so the end of beforeBody is under the title.
   pageLayout.beforeBody = [cover, ...(pageLayout.beforeBody ?? []), noteHeader]
   pageLayout.afterBody = [
+    libraryEnd,
     races,
     stream,
     series,
