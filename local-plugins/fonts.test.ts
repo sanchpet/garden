@@ -183,7 +183,7 @@ describe("late font", () => {
   // A browser with a clock, frames, the font set and Quartz's nav event.
   function page(opts: { lang?: string; fonts?: boolean; loaded?: boolean } = {}) {
     const classes = new Set<string>()
-    const listeners: Array<() => void> = []
+    const listeners: Record<string, Array<() => void>> = { nav: [], prenav: [] }
     const timers: Array<{ at: number; fn: () => void }> = []
     const frames: Array<() => void> = []
     let now = 0
@@ -200,7 +200,7 @@ describe("late font", () => {
     }
     const document: Record<string, unknown> = {
       documentElement: root,
-      addEventListener: (type: string, fn: () => void) => type === "nav" && listeners.push(fn),
+      addEventListener: (type: string, fn: () => void) => listeners[type]?.push(fn),
     }
     if (opts.fonts !== false) {
       document.fonts = {
@@ -231,9 +231,12 @@ describe("late font", () => {
       },
       arrive: () => (loaded = true),
       nav: (lang?: string) => {
+        listeners.prenav.forEach((fn) => fn())
         if (lang) root.lang = lang
-        listeners.forEach((fn) => fn())
+        listeners.nav.forEach((fn) => fn())
       },
+      // Quartz's router announces the page it starts on with nav alone.
+      routerStart: () => listeners.nav.forEach((fn) => fn()),
       asked,
       checked,
     }
@@ -282,6 +285,17 @@ describe("late font", () => {
     p.nav("ru")
     assert.ok(p.late())
     assert.deepStrictEqual(p.asked, ["1em Literata|a", "1em Literata|aя"])
+  })
+
+  test("the router starting after the deadline does not swap the font into the page", () => {
+    const p = page()
+    p.frame()
+    p.advance(DEADLINE_MS)
+    p.arrive()
+    p.routerStart()
+    assert.ok(p.late())
+    p.nav()
+    assert.ok(!p.late())
   })
 
   test("a navigation on a page in its font changes nothing", () => {
