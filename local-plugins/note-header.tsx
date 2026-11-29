@@ -68,8 +68,13 @@ export const NoteHeader = (() => {
     const stream = is("stream")
     // A note is headed by its day; an edit date and a reading time say nothing about two lines.
     const note = is("note")
-    if ((!text && !book && !course && !tool && !calendar && !stream) || classes.includes("home"))
-      return null
+    // The home page has no fields to head, but a translated one still says so under its title.
+    if (classes.includes("home")) {
+      const slug = fileData.slug as FullSlug
+      const mark = translationMark(slug, fm.translation, ctx.argv.directory, publishedSlugs(ctx))
+      return mark && <div class="note-header">{mark}</div>
+    }
+    if (!text && !book && !course && !tool && !calendar && !stream) return null
 
     const lang = cfg.locale.startsWith("ru") ? "ru" : "en"
     const l = LABELS[lang]
@@ -188,6 +193,10 @@ export const NoteHeader = (() => {
 .translation-mark {
   margin: -0.5rem 0 1.5rem;
   color: var(--darkgray);
+}
+/* Alone under a title (the home page), it clears the title's pencil line. */
+.note-header > .translation-mark:first-child {
+  margin-top: 1rem;
 }
 .translation-mark > p {
   margin: 0;
