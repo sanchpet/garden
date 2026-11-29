@@ -297,7 +297,7 @@ export function caveatFace(): string {
   return `@font-face {
   font-family: "Caveat";
   src: url("${fontUrl(CAVEAT)}") format("woff2");
-  font-weight: 400 700;
+  font-weight: 700;
   font-display: swap;
 }`
 }

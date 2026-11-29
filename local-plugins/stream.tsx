@@ -429,7 +429,7 @@ export const Stream = (() => {
   top: -2.4rem;
   right: 0;
   font-family: "Caveat", cursive;
-  font-weight: 700;
+  font-weight: 700 !important;
   font-size: 1.45rem;
   color: var(--gray);
   background: none !important;

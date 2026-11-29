@@ -11,6 +11,9 @@ run src/gen_avatar.py out
 uv run -q --with fonttools --with brotli pyftsubset "fonts/Caveat[wght].ttf" \
   --unicodes="U+0020-007E,U+00A0-00FF,U+0400-045F,U+2010-2026,U+00AB,U+00BB" \
   --flavor=woff2 --output-file=out/caveat.woff2
+# Pinned to its one weight, 700: the variable file carries the whole 400-700 axis, half again the bytes.
+uv run -q --with fonttools --with brotli fonttools varLib.instancer out/caveat.woff2 wght=700 \
+  -o out/caveat.woff2
 # The hand of the annotations: Neucha, printed letters, cut down the same way. Its hinting and the
 # device metrics that serve it go too, half the file: the other faces ship unhinted already.
 uv run -q --with fonttools --with brotli pyftsubset "fonts/Neucha.ttf" \

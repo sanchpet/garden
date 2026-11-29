@@ -530,6 +530,7 @@ a.races-bib.is-planned {
   grid-column: 2;
   font-family: "Caveat", cursive;
   font-size: 1.4rem;
+  font-weight: 700;
 }
 .races-bib-name {
   font-family: "Caveat", cursive;
