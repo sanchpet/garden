@@ -32,7 +32,7 @@ const UI = {
     >,
   },
   en: {
-    locale: "en-US",
+    locale: "en-GB",
     sources: "Sources",
     texts: "Texts from this source",
     kinds: { post: "post", evergreen: "evergreen note", note: "note" } as Record<string, string>,
@@ -121,7 +121,7 @@ const dated = (day: string, locale: string) =>
   new Date(day).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
     timeZone: "UTC",
   })
 

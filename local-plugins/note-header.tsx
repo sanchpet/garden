@@ -1,9 +1,9 @@
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
-import { Date as DateTag } from "../quartz/components/Date"
 import { FullSlug, resolveRelative, slugTag } from "../quartz/util/path"
 import { plain, statusLabel } from "./bookcase"
 import type { Species } from "./kinds"
-import { RING, day, ringOf } from "./radar"
+import { RING, ringOf } from "./radar"
+import { day } from "./radar-layout"
 import { textDates } from "./stream-events"
 import { publishedSlugs } from "./garden"
 import { translationMark } from "./translation-mark"
@@ -165,7 +165,7 @@ export const NoteHeader = (() => {
                 <div>
                   <dt>{label}</dt>
                   <dd>
-                    <DateTag date={date} locale={cfg.locale} />
+                    <time datetime={date.toISOString()}>{day(date, lang)}</time>
                   </dd>
                 </div>
               ),

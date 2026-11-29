@@ -93,6 +93,15 @@ describe("the texts under a source card", () => {
     assert.ok(out.includes('пост · <time datetime="2026-11-20T00:00:00Z">20 нояб. 2026'))
     assert.strictEqual(out.match(/<li>/g)?.length, 1)
   })
+
+  test("an English card dates its texts day first, as the rest of the site does", () => {
+    const enCard = file("en/library/misbehaving", { type: "book", title: "Misbehaving" })
+    const early = file("en/posts/a", { type: "post", title: "A", created: "2026-11-02" }, [
+      "ru/library/misbehaving",
+    ])
+    const out = html(List, "en/library/misbehaving", [card, text, early, enCard])
+    assert.ok(out.includes('post · <time datetime="2026-11-02T00:00:00Z">2 Nov 2026'), out)
+  })
 })
 
 describe("the stock backlinks next to the typed section", () => {

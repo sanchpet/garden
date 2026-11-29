@@ -2,7 +2,7 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { opensHere } from "./radar-click"
 import { TIP, labelSpot, tapOpens } from "./radar-hover"
-import { DOT, EDGE, RINGS, ageOf, overlaps, place, type Ring, type Seat } from "./radar-layout"
+import { DOT, EDGE, RINGS, ageOf, day, overlaps, place, type Ring, type Seat } from "./radar-layout"
 
 const quadrant = (i: number) => ({ from: 180 - i * 90, to: 90 - i * 90 })
 const cell = (n: number, ring: Ring, q = 0): Seat[] =>
@@ -119,4 +119,21 @@ describe("tapOpens", () => {
     assert.equal(tapOpens(true, b, a), false)
   })
   it("opens on a tap on the blip already shown", () => assert.equal(tapOpens(true, a, a), true))
+})
+
+describe("one way to write a day", () => {
+  it("English puts the day first with the short month, Russian the same in Russian", () => {
+    assert.equal(day("2026-11-02", "en"), "2 Nov 2026")
+    assert.equal(day(new Date("2026-11-09T05:34:08Z"), "en"), "9 Nov 2026")
+    assert.equal(day("2026-11-02", "ru"), "2 нояб. 2026 г.")
+  })
+
+  it("an instant late in the UTC day stays on that day", () => {
+    assert.equal(day(new Date("2026-11-09T23:30:00Z"), "en"), "9 Nov 2026")
+  })
+
+  it("anything that is not a date writes nothing", () => {
+    assert.equal(day("soon", "en"), "")
+    assert.equal(day(undefined, "ru"), "")
+  })
 })

@@ -158,6 +158,18 @@ export function dateOf(value: unknown): Date | undefined {
   return date && !Number.isNaN(date.getTime()) ? date : undefined
 }
 
+// One way to write a day across the site: day first, the short month, in UTC.
+export function day(value: unknown, lang: "ru" | "en"): string {
+  const date = dateOf(value)
+  if (!date) return ""
+  return date.toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+}
+
 // A tool is new for a quarter after it took its ring, and its place fades once a year has
 // passed without the author looking at it again. The site rebuilds daily so the marks move.
 export const NEW_DAYS = 90
