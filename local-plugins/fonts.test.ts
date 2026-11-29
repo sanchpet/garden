@@ -3,17 +3,22 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import test, { describe } from "node:test"
+import vm from "node:vm"
 import { render } from "preact-render-to-string"
 import { feedCss } from "./feed-style"
 import {
   caveatFace,
+  DEADLINE_MS,
+  DEADLINE_SCRIPT,
   faces,
   fallbackFaces,
   hashedName,
   holdRoman,
+  lateRule,
   neuchaFace,
   preloads,
   SiteFonts,
+  SERIF_FALLBACK,
   SiteFontFaces,
   textFontFaces,
 } from "./fonts"
@@ -115,22 +120,190 @@ describe("fallback faces", () => {
     }
   })
 
+  const family = (name: string) => rules.filter((rule) => rule.includes(`font-family: "${name}";`))
+
   // A later face is checked first where ranges overlap, so the Cyrillic ones must follow the Latin.
-  test("the Cyrillic faces come after the unranged ones", () => {
-    const literata = rules.filter((rule) => rule.includes('"Literata Fallback"'))
-    const firstRanged = literata.findIndex((rule) => rule.includes("unicode-range"))
-    assert.ok(firstRanged > 0)
-    assert.ok(literata.slice(firstRanged).every((rule) => rule.includes("unicode-range")))
+  test("in each family the Cyrillic faces come after the unranged ones", () => {
+    for (const name of ["Literata Fallback", "Literata Fallback Android"]) {
+      const literata = family(name)
+      const firstRanged = literata.findIndex((rule) => rule.includes("unicode-range"))
+      assert.ok(firstRanged > 0, name)
+      assert.ok(
+        literata.slice(firstRanged).every((rule) => rule.includes("unicode-range")),
+        name,
+      )
+    }
+  })
+
+  test("Linux takes the Times faces under their metric twins; Android has a family of its own", () => {
+    const times = family("Literata Fallback")
+    assert.ok(times.some((rule) => rule.includes('local("LiberationSerif-Bold")')))
+    assert.ok(times.some((rule) => rule.includes('local("Tinos Italic")')))
+    const android = family("Literata Fallback Android")
+    assert.strictEqual(android.length, 6)
+    assert.ok(android.some((rule) => rule.includes('local("NotoSerif-Bold")')))
+    const mono = family("IBM Plex Mono Fallback").join("\n")
+    assert.match(mono, /local\("DroidSansMono"\)/)
+  })
+
+  // local() picks a single face: a family name on a bold or italic face would bring the regular
+  // glyphs and their widths.
+  test("bold and italic faces name only their own files", () => {
+    const regularNames = /local\("(Times New Roman|Liberation Serif|Tinos|Noto Serif|NotoSerif)"\)/
+    for (const rule of rules.filter((rule) =>
+      /font-weight: 500 900|font-style: italic/.test(rule),
+    )) {
+      assert.doesNotMatch(rule, regularNames, rule)
+    }
   })
 
   // quartz-fonts writes the stacks into --bodyFont and the heading rules; quartz.config.yaml sets them.
-  test("the configured stacks put the fallback between the web font and the generic family", () => {
+  test("the configured stacks put the fallbacks between the web font and the generic family", () => {
     const config = fs.readFileSync("quartz.config.yaml", "utf8")
     const fonts = config.slice(config.indexOf("@quartz-community/quartz-fonts"))
     for (const role of ["header", "body", "interface"]) {
-      assert.match(fonts, new RegExp(`${role}: '"Literata", "Literata Fallback", serif'`))
+      assert.ok(fonts.includes(`${role}: '"Literata", ${SERIF_FALLBACK}'`), role)
     }
     assert.match(fonts, /code: '"IBM Plex Mono", "IBM Plex Mono Fallback", monospace'/)
+  })
+})
+
+describe("late font", () => {
+  // The hidden text is laid out in the stack's next family; the late rule must name exactly that
+  // rest of the stack, or giving up on the font would move the text.
+  test("the late rule sets every Literata variable to the rest of the stack, over the fonts layer", () => {
+    const rule = lateRule()
+    assert.match(rule, /^:root\.font-late \{/)
+    for (const name of ["--bodyFont", "--headerFont", "--titleFont", "--font-text", "--h1-font"]) {
+      assert.ok(rule.includes(`${name}: ${SERIF_FALLBACK} !important;`), name)
+    }
+    assert.ok(SiteFontFaces().css?.includes(rule))
+  })
+
+  // A browser with a clock, frames, the font set and Quartz's nav event.
+  function page(opts: { lang?: string; fonts?: boolean; loaded?: boolean } = {}) {
+    const classes = new Set<string>()
+    const listeners: Array<() => void> = []
+    const timers: Array<{ at: number; fn: () => void }> = []
+    const frames: Array<() => void> = []
+    let now = 0
+    let loaded = opts.loaded ?? false
+    const asked: string[] = []
+    const checked: string[] = []
+    const root = {
+      lang: opts.lang ?? "ru",
+      classList: {
+        add: (c: string) => classes.add(c),
+        remove: (c: string) => classes.delete(c),
+        contains: (c: string) => classes.has(c),
+      },
+    }
+    const document: Record<string, unknown> = {
+      documentElement: root,
+      addEventListener: (type: string, fn: () => void) => type === "nav" && listeners.push(fn),
+    }
+    if (opts.fonts !== false) {
+      document.fonts = {
+        check: (spec: string, text: string) => {
+          checked.push(`${spec}|${text}`)
+          return loaded
+        },
+        load: (spec: string, text: string) => asked.push(`${spec}|${text}`),
+      }
+    }
+    vm.runInContext(
+      DEADLINE_SCRIPT,
+      vm.createContext({
+        document,
+        requestAnimationFrame: (fn: () => void) => frames.push(fn),
+        setTimeout: (fn: () => void, ms: number) => timers.push({ at: now + ms, fn }),
+      }),
+    )
+    return {
+      late: () => classes.has("font-late"),
+      frame: () => frames.splice(0).forEach((fn) => fn()),
+      advance: (ms: number) => {
+        now += ms
+        for (const t of timers.filter((t) => t.at <= now)) {
+          timers.splice(timers.indexOf(t), 1)
+          t.fn()
+        }
+      },
+      arrive: () => (loaded = true),
+      nav: (lang?: string) => {
+        if (lang) root.lang = lang
+        listeners.forEach((fn) => fn())
+      },
+      asked,
+      checked,
+    }
+  }
+
+  test("a font missing at the deadline sets the page in the fallback and keeps loading it", () => {
+    const p = page()
+    p.frame()
+    p.advance(DEADLINE_MS - 1)
+    assert.ok(!p.late())
+    p.advance(1)
+    assert.ok(p.late())
+    assert.deepStrictEqual(p.asked, ["1em Literata|aя"])
+  })
+
+  test("the clock starts at the first frame, not when the script runs", () => {
+    const p = page()
+    p.advance(DEADLINE_MS * 5)
+    assert.ok(!p.late())
+  })
+
+  test("a font in time leaves the page alone", () => {
+    const p = page()
+    p.frame()
+    p.arrive()
+    p.advance(DEADLINE_MS)
+    assert.ok(!p.late())
+  })
+
+  test("a font arriving after the deadline stays out of the page, and comes with the next one", () => {
+    const p = page()
+    p.frame()
+    p.advance(DEADLINE_MS)
+    p.arrive()
+    p.advance(DEADLINE_MS * 3)
+    assert.ok(p.late())
+    p.nav()
+    assert.ok(!p.late())
+  })
+
+  test("a navigation before the font arrives keeps the fallback and asks for the font again", () => {
+    const p = page({ lang: "en" })
+    p.frame()
+    p.advance(DEADLINE_MS)
+    assert.deepStrictEqual(p.checked, ["1em Literata|a"])
+    p.nav("ru")
+    assert.ok(p.late())
+    assert.deepStrictEqual(p.asked, ["1em Literata|a", "1em Literata|aя"])
+  })
+
+  test("a navigation on a page in its font changes nothing", () => {
+    const p = page({ loaded: true })
+    p.nav()
+    assert.ok(!p.late())
+    assert.deepStrictEqual(p.checked, [])
+  })
+
+  test("without the font loading API the script does nothing", () => {
+    const p = page({ fonts: false })
+    p.frame()
+    p.advance(DEADLINE_MS)
+    assert.ok(!p.late())
+  })
+
+  test("the script persists across navigations", () => {
+    const items = SiteFonts().externalResources?.({} as never)?.additionalHead ?? []
+    const html = items
+      .map((item) => render(typeof item === "function" ? item({ slug: "ru/x" } as never) : item))
+      .join("")
+    assert.match(html, /<script data-persist="true">\(\(\) =>/)
   })
 })
 
