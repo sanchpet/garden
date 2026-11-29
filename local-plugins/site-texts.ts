@@ -9,7 +9,7 @@ import type { Language } from "./languages"
 // `<lang>/site.md`, one `## key` section per text, so the owner edits it like any text and a new
 // text is a new heading. quartz.config.yaml keeps the file out of the pages; the engine reads it
 // here. A missing file or section, or an empty one, is `undefined`, and the caller decides.
-export type SiteText = "feed" | "language"
+export type SiteText = "feed" | "language" | "translation machine" | "translation edited"
 
 export function siteText(contentDir: string, lang: Language, name: SiteText): string | undefined {
   let raw: string

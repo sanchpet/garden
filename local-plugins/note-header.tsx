@@ -5,6 +5,8 @@ import { plain, statusLabel } from "./bookcase"
 import type { Species } from "./kinds"
 import { RING, day, ringOf } from "./radar"
 import { textDates } from "./stream-events"
+import { publishedSlugs } from "./garden"
+import { translationMark } from "./translation-mark"
 
 const LABELS = {
   ru: {
@@ -52,7 +54,7 @@ const WORDS_PER_MINUTE = 200
 // A catalogue card (`type: book`, `type: course`) or a radar entry (`type: tool`) may have no
 // text yet: it shows its own fields instead.
 export const NoteHeader = (() => {
-  const Header: QuartzComponent = ({ cfg, fileData }) => {
+  const Header: QuartzComponent = ({ cfg, fileData, ctx }) => {
     const fm = (fileData.frontmatter ?? {}) as Record<string, unknown>
     const text = (fileData as { text?: string }).text
     const classes = Array.isArray(fm.cssclasses) ? fm.cssclasses : []
@@ -112,6 +114,12 @@ export const NoteHeader = (() => {
     const words = (text ?? "").split(/\s+/).filter(Boolean).length
     const minutes = Math.ceil(words / WORDS_PER_MINUTE)
     const slug = fileData.slug as FullSlug
+    const translated = translationMark(
+      slug,
+      fm.translation,
+      ctx.argv.directory,
+      publishedSlugs(ctx),
+    )
 
     return (
       <div class="note-header">
@@ -171,11 +179,50 @@ export const NoteHeader = (() => {
             </div>
           )}
         </dl>
+        {translated}
       </div>
     )
   }
 
   Header.css = `
+.translation-mark {
+  margin: -0.5rem 0 1.5rem;
+  color: var(--darkgray);
+}
+.translation-mark > p {
+  margin: 0;
+  font-family: "Caveat", cursive;
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.translation-mark a.internal {
+  padding: 0;
+  background: none;
+}
+.translation-mark .to-original {
+  white-space: nowrap;
+}
+.translation-mark summary {
+  width: fit-content;
+  margin-top: 0.15rem;
+  font-family: "Caveat", cursive;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--gray);
+  cursor: pointer;
+}
+.translation-mark summary:hover,
+.translation-mark details[open] summary {
+  color: var(--secondary);
+}
+.translation-mark details > p {
+  max-width: 36rem;
+  margin: 0.4rem 0 0;
+  font-family: var(--bodyFont);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
 .note-annotation {
   margin: 0.75rem 0 1.25rem;
   font-family: var(--bodyFont);

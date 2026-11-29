@@ -14,6 +14,8 @@ export type Page = {
   text?: string
   // The first picture of a note's body, its `src` as rendered: relative to the page.
   image?: string
+  // A translation's mark (translation.ts), said after the description: the feed has no header.
+  translated?: string
 }
 
 export type Entry = {
@@ -239,7 +241,8 @@ export function entryOf(page: Page, base: string): { entry?: Entry; warnings: st
     published,
     // A revision dated before the release is a typo, not a way to predate it.
     updated: revised && revised > published ? revised : published,
-    summary: text(fm.description),
+    summary:
+      [text(fm.description), text(page.translated)].filter(Boolean).join("\n\n") || undefined,
     content: text(fm.announce) ?? note,
     categories: list(fm.channels),
     related: list(fm.link).filter((href) => /^https?:\/\//.test(href)),
