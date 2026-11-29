@@ -7,6 +7,7 @@ import { day } from "./radar-layout"
 import { textDates } from "./stream-events"
 import { publishedSlugs } from "./garden"
 import { translationMark, translationMarkCss } from "./translation-mark"
+import { showsLastChange } from "./last-change"
 
 const LABELS = {
   ru: {
@@ -110,7 +111,7 @@ export const NoteHeader = (() => {
           [l.published, released.published ? new Date(released.published) : undefined],
           [l.modified, released.revised ? new Date(released.revised) : undefined],
         ]
-      : [[l.modified, calendar || stream || note ? undefined : fileData.dates?.modified]]
+      : [[l.modified, showsLastChange(fm.type) ? fileData.dates?.modified : undefined]]
     const words = (text ?? "").split(/\s+/).filter(Boolean).length
     const minutes = Math.ceil(words / WORDS_PER_MINUTE)
     const slug = fileData.slug as FullSlug

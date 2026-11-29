@@ -6,6 +6,7 @@ import path from "node:path"
 import test from "node:test"
 import { CreatedModifiedDate } from "@quartz-community/created-modified-date"
 import YAML from "yaml"
+import { showsLastChange } from "./last-change"
 
 type Dates = { created: Date; modified: Date; published: Date }
 
@@ -76,4 +77,16 @@ test("the creation date still comes from the frontmatter", async () => {
 test("the configured order puts git before the frontmatter", () => {
   const priority = configuredPriority()
   assert.ok(priority.indexOf("git") < priority.indexOf("frontmatter"), priority.join(","))
+})
+
+test("book and course cards carry no last-change date; they are dated by reading", () => {
+  for (const type of ["book", "course", "races", "stream", "note"]) {
+    assert.strictEqual(showsLastChange(type), false, type)
+  }
+})
+
+test("a radar tool and an untyped page still show their last change", () => {
+  for (const type of ["tool", undefined, "index"]) {
+    assert.strictEqual(showsLastChange(type), true, String(type))
+  }
 })
