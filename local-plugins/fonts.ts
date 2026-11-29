@@ -336,7 +336,12 @@ export const DEADLINE_SCRIPT = `(() => {
       fonts.load(spec, sample())
     }, ${DEADLINE_MS}),
   )
+  // Quartz also fires nav once when its router starts, which on a slow link can come after the
+  // deadline; only a navigation, announced by prenav, may bring the font back.
+  let moving = false
+  document.addEventListener("prenav", () => (moving = true))
   document.addEventListener("nav", () => {
+    if (!moving) return
     if (!root.classList.contains("font-late")) return
     if (ready()) root.classList.remove("font-late")
     else fonts.load(spec, sample())
