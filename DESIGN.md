@@ -167,6 +167,8 @@ The fonts are set by the fonts plugin in `quartz.config.yaml`, not by the theme 
 
 A drawing takes the column's width. On a narrow screen it keeps a minimum width of 720px and scrolls sideways inside its own box, because shrunk further its labels cannot be read.
 
+A picture stands in the column, centred, at the width the note gives it. One whose caption ends in `|right` (`![[picture|caption|right|220]]`) stands at the column's right instead, at most 45% of it and 20rem, and the text wraps it; the next second-level heading starts below it. Below 600px it takes the column again. Obsidian reads the same marker through a snippet in the vault, so the note looks there as it will here.
+
 ## Elevation & Depth
 
 The page is flat. Shadows exist only under things that float over it for a moment: the language note (`0 4px 16px rgba(0,0,0,0.15)`), a footnote tooltip (`0 6px 24px rgba(0,0,0,0.15)`), and a book pulled out of the case. Depth inside a module is drawn: the bookcase is in parallel projection with the shelf running at 18°, faces are outlined, and shade is pencil hatching at half opacity.

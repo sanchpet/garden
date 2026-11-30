@@ -302,6 +302,23 @@ article p > img {
 article p > img:not([width]) {
   width: auto;
 }
+/* A picture marked right in the note (![[picture|caption|right|220]], PictureFloat) stands beside
+   the text, which wraps it; a section opens below it. On a phone it takes the column again. */
+article p > img.float-right {
+  float: right;
+  max-width: min(45%, 20rem);
+  margin: 0.35rem 0 1rem 1.5rem;
+}
+article .markdown-preview-view > h2 {
+  clear: right;
+}
+@media (max-width: 600px) {
+  article p > img.float-right {
+    float: none;
+    max-width: 100%;
+    margin: 1rem auto;
+  }
+}
 article a.internal.tag-link,
 article a:has(> img),
 article .garden-drawing a {
