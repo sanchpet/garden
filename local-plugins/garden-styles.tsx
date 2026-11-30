@@ -309,7 +309,8 @@ article p > img.float-right {
   max-width: min(45%, 20rem);
   margin: 0.35rem 0 1rem 1.5rem;
 }
-article .markdown-preview-view > h2 {
+/* Only after such a picture: a bare clear would also push a heading below the note's cover. */
+article .markdown-preview-view > p:has(> img.float-right) ~ h2 {
   clear: right;
 }
 @media (max-width: 600px) {

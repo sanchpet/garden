@@ -167,7 +167,7 @@ The fonts are set by the fonts plugin in `quartz.config.yaml`, not by the theme 
 
 A drawing takes the column's width. On a narrow screen it keeps a minimum width of 720px and scrolls sideways inside its own box, because shrunk further its labels cannot be read.
 
-A picture stands in the column, centred, at the width the note gives it. One whose caption ends in `|right` (`![[picture|caption|right|220]]`) stands at the column's right instead, at most 45% of it and 20rem, and the text wraps it; the next second-level heading starts below it. Below 600px it takes the column again. Obsidian reads the same marker through a snippet in the vault, so the note looks there as it will here.
+A picture stands in the column, centred, at the width the note gives it. One whose caption ends in `|right` (`![[picture|caption|right|220]]`) stands at the column's right instead, at most 45% of it and 20rem, and the text wraps it; a second-level heading after it starts below it (and only after it, so a heading beside the cover stays put). Below 600px it takes the column again. Obsidian reads the same marker through a snippet in the vault, so the note looks there as it will here.
 
 ## Elevation & Depth
 
