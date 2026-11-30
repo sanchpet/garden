@@ -191,7 +191,7 @@ Drawn strokes are generated. A line from one point to another drifts off the str
 
 ### Note header
 
-Under the title: an italic annotation, then the note's fields as a row of pairs, a handwritten label over its value, wrapping with a 2.5rem gap. Tags are outlined boxes (1px rule, 3px radius) with no fill.
+Under the title: an italic annotation, then the note's fields as a row of pairs, a handwritten label over its value, wrapping with a 2.5rem gap. Tags are outlined boxes (1px rule, 3px radius) with no fill. A text (post or evergreen) also says how long its writing took, after its reading time: «Написание» / "Writing", in hours and minutes, the sum of the sessions the author logged on it in the vault (`timeEntries`); without logged time the pair is absent.
 
 A book or course card shows its status; once it is done and has a `finished` date, the status pair becomes «Прочитана» / «Пройден» ("Finished") with that day instead.
 

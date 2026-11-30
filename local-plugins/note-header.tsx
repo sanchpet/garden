@@ -8,6 +8,7 @@ import { textDates } from "./stream-events"
 import { publishedSlugs } from "./garden"
 import { translationMark, translationMarkCss } from "./translation-mark"
 import { showsLastChange } from "./last-change"
+import { writingLabel, writingMinutes } from "./writing-time"
 
 const LABELS = {
   ru: {
@@ -15,6 +16,7 @@ const LABELS = {
     published: "Опубликовано",
     modified: "Изменено",
     reading: "Чтение",
+    writing: "Написание",
     minutes: "мин",
     author: "Автор",
     provider: "Где",
@@ -31,6 +33,7 @@ const LABELS = {
     published: "Published",
     modified: "Modified",
     reading: "Reading",
+    writing: "Writing",
     minutes: "min",
     author: "Author",
     provider: "Where",
@@ -114,6 +117,9 @@ export const NoteHeader = (() => {
       : [[l.modified, showsLastChange(fm.type) ? fileData.dates?.modified : undefined]]
     const words = (text ?? "").split(/\s+/).filter(Boolean).length
     const minutes = Math.ceil(words / WORDS_PER_MINUTE)
+    // A text shows the time its writing took, as logged in the vault: reading it is quick
+    // because writing it was not.
+    const written = released ? writingMinutes(fm.timeEntries) : 0
     const slug = fileData.slug as FullSlug
     const translated = translationMark(
       slug,
@@ -177,6 +183,12 @@ export const NoteHeader = (() => {
               <dd>
                 {minutes} {l.minutes}
               </dd>
+            </div>
+          )}
+          {written > 0 && (
+            <div>
+              <dt>{l.writing}</dt>
+              <dd>{writingLabel(written, lang)}</dd>
             </div>
           )}
         </dl>
