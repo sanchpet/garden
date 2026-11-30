@@ -22,6 +22,8 @@ git clone https://github.com/sanchpet/garden-texts ../garden-texts
 npx quartz build -d ../garden-texts --serve
 ```
 
+The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../garden-texts`; it rewrites that clone (pictures and links), and `git -C ../garden-texts checkout . && git -C ../garden-texts clean -fd` restores it.
+
 Without the race feed at `races-feed/events.json` (branch `public` of [sanchpet/races](https://github.com/sanchpet/races)) the race calendar builds empty. Checks: `npm test`, `npm run check`.
 
 ## Publishing
