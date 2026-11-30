@@ -2,12 +2,15 @@ import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/comp
 import { FullSlug } from "../quartz/util/path"
 import { hasContents, type TocEntry } from "./dash-toc-logic"
 import { languageOf, type Language } from "./languages"
+// @ts-ignore
+import script from "./margin-toc.inline"
 
 const LABEL: Record<Language, string> = { ru: "Оглавление", en: "Contents" }
 
 // The dashes say where the reader is but not what the text holds. At the top of the note the
-// same contents stand written out in the left margin, beside the title, and scroll away with
-// the opening; the dashes stay for navigation further down. Same margin, same breakpoint.
+// same contents stand written out in the left margin, level with the first paragraph
+// (margin-toc.inline.ts), and scroll away with the opening; the dashes stay for navigation
+// further down. Same margin, same breakpoint.
 export const MarginToc = (() => {
   const Toc: QuartzComponent = ({ fileData }) => {
     const toc = fileData.toc as TocEntry[] | undefined
@@ -29,6 +32,7 @@ export const MarginToc = (() => {
     )
   }
 
+  Toc.afterDOMLoaded = script
   Toc.css = `
 nav.margin-toc {
   display: none;
@@ -40,8 +44,10 @@ nav.margin-toc {
   /* Right edge clear of the dash strip, which sits against the text and swells rightwards. */
   .center nav.margin-toc {
     display: block;
-    /* No top: it keeps its place in the flow, level with the title, and scrolls away with it. */
+    /* Without the script no top: it keeps its place in the flow, level with the title. Above the
+       left sidebar, which is sticky over this margin and would take its clicks. */
     position: absolute;
+    z-index: 2;
     right: calc(100% + 4.5rem);
     width: 14rem;
     text-align: right;
