@@ -15,6 +15,7 @@ import { Thumbnails } from "./local-plugins/thumbs"
 import { LoneDollars } from "./local-plugins/dollars"
 import { DropCap } from "./local-plugins/dropcap"
 import { PictureFloat } from "./local-plugins/picture-float"
+import { PrintFrame } from "./local-plugins/print-frame"
 import { mathOnlyWhereUsed } from "./local-plugins/math"
 import { ParagraphPerLine } from "./local-plugins/paragraphs"
 import { VaultPaths } from "./local-plugins/vault-paths"
@@ -59,6 +60,7 @@ config.plugins.transformers.push(
   ParagraphPerLine(),
   InlineDrawings(),
   PictureFloat(),
+  PrintFrame(),
   DropCap(),
   PageLanguage(),
   GardenFrontmatter(),

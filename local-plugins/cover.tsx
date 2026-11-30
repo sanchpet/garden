@@ -3,6 +3,7 @@ import sharp from "sharp"
 import type { QuartzComponent, QuartzComponentConstructor } from "../quartz/components/types"
 import type { QuartzTransformerPlugin } from "../quartz/plugins/types"
 import { FilePath, FullSlug, joinSegments, pathToRoot, slugifyFilePath } from "../quartz/util/path"
+import { tiltOf } from "./print-frame"
 
 export const COVER_MISSING_MARK = "garden: cover not found"
 
@@ -94,7 +95,7 @@ export const NoteCover = (() => {
     if (!cover) return null
     const src = joinSegments(pathToRoot(fileData.slug as FullSlug), encodeURI(cover.src))
     return (
-      <div class="note-cover">
+      <div class="note-cover" style={`--tilt: ${tiltOf(cover.src)}`}>
         <img
           src={src}
           width={cover.width}
@@ -109,9 +110,36 @@ export const NoteCover = (() => {
   }
 
   Cover.css = `
+/* Pasted in like every print of the texts (PrintFrame, garden-styles): paper, tape, a tilt. */
 .note-cover {
+  position: relative;
   float: right;
-  margin: 0 0 1rem 2rem;
+  margin: 0.5rem 0 1.25rem 2rem;
+  padding: 0.5rem;
+  background: #fbf8f1;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 8px 22px rgb(0 0 0 / 0.22);
+  transform: rotate(var(--tilt, 1deg));
+}
+.note-cover::before,
+.note-cover::after {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  width: 3.2rem;
+  height: 1rem;
+  background: rgb(227 217 196 / 0.82);
+  box-shadow: inset 0 0 0 1px rgb(107 100 89 / 0.18);
+  pointer-events: none;
+}
+.note-cover::before {
+  left: -1rem;
+  transform: rotate(-38deg);
+}
+.note-cover::after {
+  right: -1rem;
+  transform: rotate(38deg);
 }
 .note-cover img {
   display: block;
@@ -120,8 +148,6 @@ export const NoteCover = (() => {
   max-width: 300px;
   max-height: 340px;
   margin: 0;
-  border-radius: 4px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
 /* The box the image will fill, known before it loads: the title and the text beside it wrap
    once instead of reflowing when the image arrives. */
@@ -135,11 +161,15 @@ export const NoteCover = (() => {
    out of sight below it. */
 .popover .note-cover {
   margin: 1rem 0 0.5rem 1rem;
+  padding: 0.3rem;
+}
+.popover .note-cover::before,
+.popover .note-cover::after {
+  display: none;
 }
 .popover .note-cover img {
   max-width: 110px;
   max-height: 140px;
-  box-shadow: none;
 }
 .popover .note-cover img[style] {
   width: min(110px, 140px * var(--cover-ratio));
@@ -152,7 +182,8 @@ export const NoteCover = (() => {
   .note-cover {
     order: 1;
     float: none;
-    margin: 0 0 1.5rem;
+    width: fit-content;
+    margin: 0.5rem 0 1.5rem;
   }
   .note-cover img {
     max-width: 100%;

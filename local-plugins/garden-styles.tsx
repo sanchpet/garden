@@ -302,26 +302,67 @@ article p > img {
 article p > img:not([width]) {
   width: auto;
 }
+/* A raster picture is a print pasted into the workbook (PrintFrame): photo paper round it, a
+   shadow, two strips of tape over the top corners, a tilt of its own. Paper in both themes. */
+article p > .print {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.75rem auto 1.5rem;
+  padding: 0.5rem;
+  background: #fbf8f1;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 8px 22px rgb(0 0 0 / 0.22);
+  transform: rotate(var(--tilt, 1deg));
+}
+article p > .print > img {
+  display: block;
+  max-width: 100%;
+  max-height: min(70vh, 36rem);
+  object-fit: contain;
+  margin: 0;
+}
+article p > .print::before,
+article p > .print::after {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  width: 3.2rem;
+  height: 1rem;
+  background: rgb(227 217 196 / 0.82);
+  box-shadow: inset 0 0 0 1px rgb(107 100 89 / 0.18);
+  pointer-events: none;
+}
+article p > .print::before {
+  left: -1rem;
+  transform: rotate(-38deg);
+}
+article p > .print::after {
+  right: -1rem;
+  transform: rotate(38deg);
+}
 /* A picture marked right in the note (![[picture|caption|right|220]], PictureFloat) stands beside
    the text, which wraps it; a section opens below it. On a phone it takes the column again. */
-article p > img.float-right {
+article p > .float-right {
   float: right;
   max-width: min(45%, 20rem);
-  margin: 0.35rem 0 1rem 1.5rem;
+  margin: 0.75rem 0 1.25rem 1.75rem;
 }
 /* Only after such a picture: a bare clear would also push a heading below the note's cover. */
-article .markdown-preview-view > p:has(> img.float-right) ~ h2 {
+article .markdown-preview-view > p:has(> .float-right) ~ h2 {
   clear: right;
 }
 @media (max-width: 600px) {
-  article p > img.float-right {
+  article p > .float-right {
     float: none;
     max-width: 100%;
-    margin: 1rem auto;
+    margin: 1.75rem auto 1.5rem;
   }
 }
 article a.internal.tag-link,
-article a:has(> img),
+article a:has(img),
 article .garden-drawing a {
   text-decoration: none !important;
 }
@@ -340,7 +381,7 @@ article li {
 }
 /* On a page that asks for it (indent: true), a paragraph that follows another starts with a
    red line, as in a book. */
-article.red-line .markdown-preview-view > p + p:not(:has(> img)) {
+article.red-line .markdown-preview-view > p + p:not(:has(img)) {
   text-indent: 1.5em;
 }
 
