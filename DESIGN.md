@@ -171,6 +171,8 @@ A picture stands in the column, centred, at the width the note gives it. One who
 
 Every raster picture of a text, a cover included, is printed in black and white with a fine grain, as a photograph pasted into a workbook: colour on the page belongs to what is drawn in marker. The texts keep the colour original; the build prints it (`scripts/prints`), with the same grain on every build, so the page, the stream and the link preview show one print. A picture keeps its colour where the note asks: `|color` in its embed, `cover-color: true` for the cover. Drawings (SVG) and the covers of books in the library are never printed: a drawing already carries the site's palette, and a book is found on the shelf by its cover. A picture asked in colour anywhere stays in colour everywhere.
 
+Such a print is pasted in, not set: photo paper (`#fbf8f1`, 0.5rem) round it in both themes, the shadow of a sheet lifted off the page, two strips of the translation slip's tape over its top corners, and a tilt of 0.6 to 1.6 degrees either way, seeded by the picture's path so it never changes between builds (`PrintFrame`). The cover is pasted in the same way.
+
 ## Elevation & Depth
 
 The page is flat. Shadows exist only under things that float over it for a moment: the language note (`0 4px 16px rgba(0,0,0,0.15)`), a footnote tooltip (`0 6px 24px rgba(0,0,0,0.15)`), and a book pulled out of the case. Depth inside a module is drawn: the bookcase is in parallel projection with the shelf running at 18°, faces are outlined, and shade is pencil hatching at half opacity.
