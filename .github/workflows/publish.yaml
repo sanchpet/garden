@@ -57,6 +57,10 @@ jobs:
 
       - run: npm ci
 
+      # The texts keep colour originals; the site prints them in black and white with grain.
+      - name: Print the pictures
+        run: npx tsx scripts/prints/cli.ts content
+
       - name: Build
         run: |
           set -o pipefail

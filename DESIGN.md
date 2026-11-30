@@ -169,6 +169,8 @@ A drawing takes the column's width. On a narrow screen it keeps a minimum width 
 
 A picture stands in the column, centred, at the width the note gives it. One whose caption ends in `|right` (`![[picture|caption|right|220]]`) stands at the column's right instead, at most 45% of it and 20rem, and the text wraps it; a second-level heading after it starts below it (and only after it, so a heading beside the cover stays put). Below 600px it takes the column again. Obsidian reads the same marker through a snippet in the vault, so the note looks there as it will here.
 
+Every raster picture of a text, a cover included, is printed in black and white with a fine grain, as a photograph pasted into a workbook: colour on the page belongs to what is drawn in marker. The texts keep the colour original; the build prints it (`scripts/prints`), with the same grain on every build, so the page, the stream and the link preview show one print. A picture keeps its colour where the note asks: `|color` in its embed, `cover-color: true` for the cover. Drawings (SVG) and the covers of books in the library are never printed: a drawing already carries the site's palette, and a book is found on the shelf by its cover. A picture asked in colour anywhere stays in colour everywhere.
+
 ## Elevation & Depth
 
 The page is flat. Shadows exist only under things that float over it for a moment: the language note (`0 4px 16px rgba(0,0,0,0.15)`), a footnote tooltip (`0 6px 24px rgba(0,0,0,0.15)`), and a book pulled out of the case. Depth inside a module is drawn: the bookcase is in parallel projection with the shelf running at 18°, faces are outlined, and shade is pencil hatching at half opacity.
