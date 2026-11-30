@@ -1,3 +1,4 @@
+import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import sharp from "sharp"
@@ -162,7 +163,21 @@ function walk(root: string, dir = ""): string[] {
 
 // Rewrites the texts at `root` in place: run it on a checkout made for the build, never on the
 // texts themselves (cli.ts refuses a tree with changes, so git can always restore it).
-export async function printTexts(root: string): Promise<Plan> {
+// A print depends only on the picture's bytes and its path (the grain's seed). With a cache
+// directory, a picture printed once is not printed again: the local preview reprints the texts
+// on every edit.
+async function printCached(source: Buffer, seed: string, cache?: string): Promise<Buffer> {
+  if (!cache) return print(source, seed)
+  const key = crypto.createHash("sha256").update(seed).update("\0").update(source).digest("hex")
+  const file = path.join(cache, key + ".jpg")
+  if (fs.existsSync(file)) return fs.readFileSync(file)
+  const data = await print(source, seed)
+  fs.mkdirSync(cache, { recursive: true })
+  fs.writeFileSync(file, data)
+  return data
+}
+
+export async function printTexts(root: string, cache?: string): Promise<Plan> {
   const files = walk(root)
   const notes = new Map(
     files
@@ -171,7 +186,7 @@ export async function printTexts(root: string): Promise<Plan> {
   )
   const result = plan(files, notes)
   for (const [from, to] of result.prints) {
-    const data = await print(fs.readFileSync(path.join(root, from)), from)
+    const data = await printCached(fs.readFileSync(path.join(root, from)), from, cache)
     fs.writeFileSync(path.join(root, to), data)
     if (to !== from) fs.unlinkSync(path.join(root, from))
   }
