@@ -25,6 +25,7 @@ import { LibraryLink } from "./local-plugins/library-link"
 import { ViewCount } from "./local-plugins/views"
 import { SiteFooter } from "./local-plugins/site-footer"
 import { DashToc } from "./local-plugins/dash-toc"
+import { MarginToc } from "./local-plugins/margin-toc"
 import { DrawnCursor } from "./local-plugins/cursor"
 import { CoverImage, NoteCover } from "./local-plugins/cover"
 import { Series, SeriesLinks } from "./local-plugins/series"
@@ -99,13 +100,14 @@ const views = ViewCount()
 const cursor = DrawnCursor()
 const siteFooter = SiteFooter()
 const dashToc = DashToc()
+const marginToc = MarginToc()
 let wrapped = 0
 let graphs = 0
 let tocs = 0
 for (const pageLayout of [layout.defaults, ...Object.values(layout.byPageType)]) {
   pageLayout.header = [...(pageLayout.header ?? []), ...header]
   // The Properties table and content-meta are off in the YAML, so the end of beforeBody is under the title.
-  pageLayout.beforeBody = [cover, ...(pageLayout.beforeBody ?? []), noteHeader]
+  pageLayout.beforeBody = [cover, marginToc, ...(pageLayout.beforeBody ?? []), noteHeader]
   pageLayout.afterBody = [
     libraryEnd,
     races,
