@@ -126,7 +126,8 @@ describe("a note with its own HTML", () => {
       content: `<p>Начало.</p><blockquote><p>${"я".repeat(5000)}</p></blockquote>`,
     }
     const text = buildText(long, "https://sanch.pet/n")
-    const visible = text.replace(/<[^>]+>/g, "")
+    // Counts what Telegram shows; a check, not a sanitizer.
+    const visible = text.split(/<[^>]+>/).join("")
     assert.strictEqual(visible.length, 4096)
     assert.ok(text.endsWith(`…</blockquote>${TAIL}`))
   })
