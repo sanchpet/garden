@@ -259,7 +259,7 @@ A sketch drawn by hand on a tablet (`.garden-sketch`) comes in the same way, wit
 
 ### Post cover
 
-A dated post may carry a cover image. Covers are black and white, with grain. Nothing on the site enforces this yet; it holds by the choice of images.
+A dated post may carry a cover image. The build prints it in black and white with grain, like every raster picture of a text (Layout); `cover-color: true` keeps it in colour.
 
 ### Bookcase
 
