@@ -12,6 +12,8 @@ export type Page = {
   frontmatter: Record<string, unknown>
   // The page's text without markup, paragraphs apart; a note has no other title.
   text?: string
+  // A note's text as HTML (blocksHtml): what its entry carries when no announcement is written.
+  html?: string
   // The first picture of a note's body, its `src` as rendered: relative to the page.
   image?: string
   // A translation's mark (translation.ts), said after the description: the feed has no header.
@@ -27,6 +29,8 @@ export type Entry = {
   summary?: string
   // The author's own announcement of the text; a consumer posts it in place of the title.
   content?: string
+  // How `content` is written: plain text, or a note's own HTML (blocksHtml).
+  contentType?: "text" | "html"
   categories: string[]
   related: string[]
   // The species of the text (`post`, `evergreen`, `note`): a consumer may treat them differently.
@@ -182,6 +186,95 @@ export function blocksText(root: Node): string {
 
 type Element = Node & { properties?: Record<string, unknown> }
 
+// The marks a note keeps in the feed, and so in Telegram: the poster maps each of them to one
+// Telegram takes. Any other element keeps only its text.
+const MARKS: Record<string, string> = {
+  strong: "strong",
+  b: "strong",
+  em: "em",
+  i: "em",
+  code: "code",
+  del: "s",
+  s: "s",
+}
+const SAFE_LINK = /^(https?:|mailto:)/i
+const SILENT = new Set(["svg", "img", "script", "style", "button"])
+
+function escapeText(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+}
+
+function plain(node: Node): string {
+  if (node.type === "text") return node.value ?? ""
+  if (node.tagName && SILENT.has(node.tagName)) return ""
+  return (node.children ?? []).map(plain).join("")
+}
+
+function inlineHtml(node: Element, page: string): string {
+  if (node.type === "text") return escapeText((node.value ?? "").replace(/\s+/g, " "))
+  if (node.tagName === "br") return "\n"
+  if (node.tagName && SILENT.has(node.tagName)) return ""
+  const inner = (node.children ?? []).map((child) => inlineHtml(child, page)).join("")
+  const mark = node.tagName ? MARKS[node.tagName] : undefined
+  if (mark) return inner.trim() ? `<${mark}>${inner}</${mark}>` : inner
+  if (node.tagName === "a" && typeof node.properties?.href === "string") {
+    let href: string
+    try {
+      href = new URL(node.properties.href, page).href
+    } catch {
+      return inner
+    }
+    if (SAFE_LINK.test(href) && inner.trim())
+      return `<a href="${escapeText(href).replace(/"/g, "&quot;")}">${inner}</a>`
+  }
+  return inner
+}
+
+function tidy(html: string): string {
+  return html
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .trim()
+}
+
+// A rendered note as the HTML its feed entry carries: the shape of `blocksText`, plus the
+// marks above, quotations and code blocks. Links are made absolute against the note's page.
+export function blocksHtml(root: Element, page: string): string {
+  const out: string[] = []
+  const walk = (node: Element, into: string[]) => {
+    const tag = node.tagName
+    if (tag && SILENT.has(tag)) return
+    if (tag === "pre") {
+      const code = plain(node).replace(/\n+$/, "")
+      if (code.trim()) into.push(`<pre>${escapeText(code)}</pre>`)
+    } else if (tag === "blockquote") {
+      const inner: string[] = []
+      for (const child of node.children ?? []) walk(child, inner)
+      if (inner.length) into.push(`<blockquote>${inner.join("")}</blockquote>`)
+    } else if (tag === "ul" || tag === "ol") {
+      const items = (node.children ?? [])
+        .filter((child) => child.tagName === "li")
+        .map((item) => tidy(inlineHtml(item, page)))
+        .filter(Boolean)
+      if (items.length) into.push(`<${tag}>${items.map((i) => `<li>${i}</li>`).join("")}</${tag}>`)
+    } else if (tag && /^h[1-6]$/.test(tag)) {
+      const inner = tidy(inlineHtml(node, page))
+      if (inner) into.push(`<p><strong>${inner}</strong></p>`)
+    } else if (tag && BLOCKS.has(tag)) {
+      const inner = tidy(inlineHtml(node, page))
+      if (inner) into.push(`<p>${inner}</p>`)
+    } else if (node.children) {
+      for (const child of node.children) walk(child, into)
+    } else if (node.type === "text") {
+      const inner = tidy(escapeText(node.value ?? ""))
+      if (inner) into.push(`<p>${inner}</p>`)
+    }
+  }
+  walk(root, out)
+  return out.join("")
+}
+
 // The `src` of the first picture in a rendered body, in document order.
 export function firstImage(root: Element): string | undefined {
   if (root.tagName === "img" && typeof root.properties?.src === "string" && root.properties.src)
@@ -243,7 +336,7 @@ export function entryOf(page: Page, base: string): { entry?: Entry; warnings: st
     updated: revised && revised > published ? revised : published,
     summary:
       [text(fm.description), text(page.translated)].filter(Boolean).join("\n\n") || undefined,
-    content: text(fm.announce) ?? note,
+    ...noteContent(text(fm.announce), note && text(page.html), note),
     categories: list(fm.channels),
     related: list(fm.link).filter((href) => /^https?:\/\//.test(href)),
     kind: String(fm.type),
@@ -252,6 +345,17 @@ export function entryOf(page: Page, base: string): { entry?: Entry; warnings: st
   if (image && imageType(image)) entry.image = image
   else if (image) warnings.push(`${page.slug}: the picture is not JPEG, PNG, WebP or GIF: ${image}`)
   return { entry, warnings }
+}
+
+// The announcement written for a note wins; without one the note is its own, with its marks.
+function noteContent(
+  announce: string | undefined,
+  html: string | undefined,
+  plain: string | undefined,
+): Pick<Entry, "content" | "contentType"> {
+  if (announce) return { content: announce }
+  if (html) return { content: html, contentType: "html" }
+  return plain ? { content: plain } : {}
 }
 
 export function buildFeed(
@@ -307,7 +411,8 @@ function renderEntry(entry: Entry): string {
     `<updated>${entry.updated}</updated>`,
   ]
   if (entry.summary) lines.push(`<summary type="text">${x(entry.summary)}</summary>`)
-  if (entry.content) lines.push(`<content type="text">${x(entry.content)}</content>`)
+  if (entry.content)
+    lines.push(`<content type="${entry.contentType ?? "text"}">${x(entry.content)}</content>`)
   lines.push(...entry.categories.map((term) => `<category term="${x(term)}"/>`))
   lines.push(`<category scheme="${KIND_SCHEME}" term="${x(entry.kind)}"/>`)
   lines.push(row(entry))

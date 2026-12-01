@@ -6,8 +6,10 @@ export type FeedEntry = {
   title: string
   // The page description; shown by feed readers, not posted.
   summary?: string
-  // The author's own announcement, posted as the message when present.
+  // The author's own announcement, posted as the message when present; a note's own text.
   content?: string
+  // `html` when the content is a note's own HTML (local-plugins/feed-atom.ts, blocksHtml).
+  contentType?: string
   published?: string
   updated?: string
   categories: string[]
@@ -79,6 +81,7 @@ export function parseFeed(xml: string): { entries: FeedEntry[]; warnings: string
       title: element(body, "title") ?? id,
       summary: element(body, "summary"),
       content: element(body, "content"),
+      contentType: emptyElements(body, "content")[0]?.type,
       published: element(body, "published"),
       updated: element(body, "updated"),
       categories: categories.flatMap((a) => (a.scheme ? [] : a.term?.trim() || [])),
