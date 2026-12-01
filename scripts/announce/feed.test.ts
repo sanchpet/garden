@@ -20,6 +20,7 @@ describe("parseFeed", () => {
       title: "За секунду",
       summary: "Что может успеть произойти за секунду?",
       content: undefined,
+      contentType: undefined,
       published: "2026-11-05T00:00:00Z",
       updated: "2026-11-05T00:00:00Z",
       categories: ["lytdybr"],

@@ -4,6 +4,7 @@ import { write } from "../quartz/plugins/emitters/helpers"
 import type { FullSlug } from "../quartz/util/path"
 import { LANGUAGES, languageOf } from "./languages"
 import {
+  blocksHtml,
   blocksText,
   buildFeed,
   entryOf,
@@ -40,14 +41,17 @@ export const PublicationFeed: QuartzEmitterPlugin = () => ({
       const slug = file.data.slug!
       const frontmatter = (file.data.frontmatter ?? {}) as Record<string, unknown>
       // Only a note is posted as its own text, and there its paragraphs must survive.
-      const text = frontmatter.type === "note" ? blocksText(tree) : undefined
-      const image = frontmatter.type === "note" ? firstImage(tree) : undefined
+      const note = frontmatter.type === "note"
+      const text = note ? blocksText(tree) : undefined
+      const html = note ? blocksHtml(tree, pageUrl(site.base, slug)) : undefined
+      const image = note ? firstImage(tree) : undefined
       const { entry, warnings } = entryOf(
         {
           slug,
           lang: languageOf(slug),
           frontmatter,
           text,
+          html,
           image,
           translated: translatedLine(slug, frontmatter.translation, ctx, site.base),
         },

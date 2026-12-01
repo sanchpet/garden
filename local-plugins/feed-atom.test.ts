@@ -2,6 +2,7 @@ import test, { describe } from "node:test"
 import assert from "node:assert"
 import { parseFeed } from "../scripts/announce/feed"
 import {
+  blocksHtml,
   blocksText,
   buildFeed,
   entryOf,
@@ -451,6 +452,27 @@ describe("a note", () => {
     assert.strictEqual(firstImage({ type: "root", children: [] }), undefined)
   })
 
+  test("carries its own HTML when it has no announcement, and the feed says so", () => {
+    const page = { ...note({}, "Туман."), html: "<p>Туман <em>такой</em>.</p>" }
+    const made = entry(page)!
+    assert.strictEqual(made.content, "<p>Туман <em>такой</em>.</p>")
+    assert.strictEqual(made.contentType, "html")
+    const xml = renderFeed(feed([page]))
+    assert.match(
+      xml,
+      /<content type="html">&lt;p&gt;Туман &lt;em&gt;такой&lt;\/em&gt;\.&lt;\/p&gt;<\/content>/,
+    )
+    const [read] = parseFeed(xml).entries
+    assert.strictEqual(read.content, "<p>Туман <em>такой</em>.</p>")
+    assert.strictEqual(read.contentType, "html")
+  })
+
+  test("an announcement stays plain text even when the note has HTML", () => {
+    const made = entry({ ...note({ announce: "Коротко." }, "Длинно."), html: "<p>Длинно.</p>" })!
+    assert.strictEqual(made.content, "Коротко.")
+    assert.strictEqual(made.contentType, undefined)
+  })
+
   test("a post does not take its text for an announcement", () => {
     assert.strictEqual(entry({ ...post({}), text: "Текст поста." })!.content, undefined)
   })
@@ -493,5 +515,53 @@ describe("blocksText", () => {
 
   test("a wrapper around the blocks does not glue them", () => {
     assert.strictEqual(blocksText(root(el("div", el("p", "а"), el("p", "б")))), "а\n\nб")
+  })
+})
+
+describe("blocksHtml", () => {
+  const el = (tagName: string, ...children: unknown[]) => ({
+    type: "element",
+    tagName,
+    children: children.map((c) => (typeof c === "string" ? { type: "text", value: c } : c)),
+  })
+  const link = (href: string, ...children: unknown[]) => ({
+    ...el("a", ...children),
+    properties: { href },
+  })
+  const root = (...children: unknown[]) => ({ type: "root", children }) as never
+  const PAGE = "https://sanch.pet/ru/notes/2026-12-01-1800"
+
+  test("keeps quotations, emphasis, inline code and links, made absolute", () => {
+    const body = root(
+      el("p", "Попался ", link("https://blog.cloudflare.com/x/", "материал", el("svg")), "."),
+      { type: "text", value: "\n" },
+      el("blockquote", el("p", "Before the ", el("em", "Codex"), ".")),
+      el("p", "Через ", el("code", "rg"), " и ", link("../evergreen/vremya", "эссе"), "."),
+    )
+    assert.strictEqual(
+      blocksHtml(body, PAGE),
+      '<p>Попался <a href="https://blog.cloudflare.com/x/">материал</a>.</p>' +
+        "<blockquote><p>Before the <em>Codex</em>.</p></blockquote>" +
+        '<p>Через <code>rg</code> и <a href="https://sanch.pet/ru/evergreen/vremya">эссе</a>.</p>',
+    )
+  })
+
+  test("a code block keeps its lines, a list its items, a heading turns bold", () => {
+    const body = root(
+      el("h2", "Шаги"),
+      el("ul", el("li", "раз"), el("li", el("p", "два"))),
+      el("figure", el("pre", el("code", el("span", "a < b"), "\n", el("span", "c")))),
+    )
+    assert.strictEqual(
+      blocksHtml(body, PAGE),
+      "<p><strong>Шаги</strong></p><ul><li>раз</li><li>два</li></ul><pre>a &lt; b\nc</pre>",
+    )
+  })
+
+  test("an unsafe link keeps only its text", () => {
+    assert.strictEqual(
+      blocksHtml(root(el("p", link("javascript:alert(1)", "жми"))), PAGE),
+      "<p>жми</p>",
+    )
   })
 })

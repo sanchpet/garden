@@ -95,6 +95,43 @@ describe("a note", () => {
   })
 })
 
+describe("a note with its own HTML", () => {
+  const note = {
+    ...entry,
+    id: "https://sanch.pet/ru/notes/2026-12-01-1800",
+    kind: "note",
+    contentType: "html",
+    content:
+      '<p>Попался <a href="https://blog.cloudflare.com/x/?a=1&amp;b=2">материал</a>.</p>' +
+      "<blockquote><p>Before the <em>Codex</em> &amp; after.</p><p>Second.</p></blockquote>" +
+      "<p>Через <code>AGENTS.md</code> и <strong>rg</strong>.</p>" +
+      "<ul><li>раз</li><li>два</li></ul><ol><li>один</li></ol><pre>a &lt; b\nc</pre>",
+  }
+  const TAIL = '\n\n<a href="https://sanch.pet/n">Прочесть заметку на сайте</a>'
+
+  test("keeps its quotations, links, code and emphasis in the tags Telegram takes", () => {
+    assert.strictEqual(
+      buildText(note, "https://sanch.pet/n"),
+      'Попался <a href="https://blog.cloudflare.com/x/?a=1&amp;b=2">материал</a>.\n\n' +
+        "<blockquote>Before the <i>Codex</i> &amp; after.\n\nSecond.</blockquote>\n\n" +
+        "Через <code>AGENTS.md</code> и <b>rg</b>.\n\n" +
+        "— раз\n— два\n\n1. один\n\n<pre>a &lt; b\nc</pre>" +
+        TAIL,
+    )
+  })
+
+  test("is cut by its visible text, and the tags left open are closed", () => {
+    const long = {
+      ...note,
+      content: `<p>Начало.</p><blockquote><p>${"я".repeat(5000)}</p></blockquote>`,
+    }
+    const text = buildText(long, "https://sanch.pet/n")
+    const visible = text.replace(/<[^>]+>/g, "")
+    assert.strictEqual(visible.length, 4096)
+    assert.ok(text.endsWith(`…</blockquote>${TAIL}`))
+  })
+})
+
 describe("messageUrl", () => {
   test("the address of a post in a public channel", () => {
     assert.strictEqual(messageUrl("@sanchpetblog", 362), "https://t.me/sanchpetblog/362")
