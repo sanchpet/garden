@@ -29,7 +29,7 @@ jobs:
       # Full history: page dates come from git, and a shallow clone silently stamps every text with HEAD's date.
       - uses: actions/checkout@v6
         with:
-          repository: sanchpet/garden-texts
+          repository: sanchpet/texts
           path: content
           fetch-depth: 0
 
@@ -117,7 +117,7 @@ jobs:
           git init -q -b public
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Build from garden ${GITHUB_SHA::7}, garden-texts ${texts}"
+            commit -q -m "Build from sanch.pet ${GITHUB_SHA::7}, texts ${texts}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" public
 
       # The site is out by now: nothing in these two steps may turn the publication red.
