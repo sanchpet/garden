@@ -9,7 +9,7 @@
   "homepage": "https://sanch.pet",
   "repository": {
     "type": "git",
-    "url": "https://github.com/sanchpet/garden.git"
+    "url": "https://github.com/sanchpet/sanch.pet.git"
   },
   "scripts": {
     "quartz": "./quartz/bootstrap-cli.mjs",

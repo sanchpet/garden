@@ -1,6 +1,6 @@
-# garden
+# sanch.pet
 
-The engine behind [sanch.pet](https://sanch.pet), a bilingual digital garden: posts, evergreen notes, a library, a tech radar and a race calendar. The texts live in [sanchpet/garden-texts](https://github.com/sanchpet/garden-texts); this repo turns them into the site.
+The engine behind [sanch.pet](https://sanch.pet), a bilingual site: posts, evergreen notes, a library, a tech radar and a race calendar. The texts live in [sanchpet/texts](https://github.com/sanchpet/texts); this repo turns them into the site.
 
 ## Layout
 
@@ -18,17 +18,17 @@ Built on [Quartz](https://github.com/jackyzha0/quartz) v5. The garden's own code
 ```sh
 mise install
 npm ci
-git clone https://github.com/sanchpet/garden-texts ../garden-texts
-npx quartz build -d ../garden-texts --serve
+git clone https://github.com/sanchpet/texts ../texts
+npx quartz build -d ../texts --serve
 ```
 
-The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../garden-texts`; it rewrites that clone (pictures and links), and `git -C ../garden-texts checkout . && git -C ../garden-texts clean -fd` restores it.
+The pictures come out in colour that way. To see them as the site prints them, build from a clean clone of the texts after `npx tsx scripts/prints/cli.ts ../texts`; it rewrites that clone (pictures and links), and `git -C ../texts checkout . && git -C ../texts clean -fd` restores it.
 
 Without the race feed at `races-feed/events.json` (branch `public` of [sanchpet/races](https://github.com/sanchpet/races)) the race calendar builds empty. Checks: `npm test`, `npm run check`.
 
 ## Publishing
 
-A push to `main`, or a `repository_dispatch` from garden-texts, runs the Publish workflow: it builds the site, replaces CDN assets with self-hosted copies and force-pushes the result to the `public` branch as one commit. The server pulls that branch every minute.
+A push to `main`, or a `repository_dispatch` from texts, runs the Publish workflow: it builds the site, replaces CDN assets with self-hosted copies and force-pushes the result to the `public` branch as one commit. The server pulls that branch every minute.
 
 ## Upstream
 

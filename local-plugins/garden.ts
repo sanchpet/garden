@@ -78,7 +78,7 @@ export const GardenFrontmatter: QuartzTransformerPlugin = () => ({
 
 export const PRIVATE_LINK_MARK = "garden: private link stripped"
 
-// A link into the private vault is visible in garden-texts by design, but on the
+// A link into the private vault is visible in texts by design, but on the
 // site it would lead to a 404. Keep its text, drop the anchor, and say so in the build log.
 export const StripPrivateLinks: QuartzTransformerPlugin = () => ({
   name: "StripPrivateLinks",
